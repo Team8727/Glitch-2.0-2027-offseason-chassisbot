@@ -1,18 +1,20 @@
 package frc.robot;
 
 /**
- * Single source of truth for every CAN device ID and bus name on the robot.
+ * Single source of truth for every CAN device ID and bus name on the offseason
+ * chassisbot.
+ *
+ * <p>This robot is drive-only: four swerve modules, the Pigeon 2, and the
+ * CANdle. There is no intake, indexer, or shooter here. Mechanism IDs belong to
+ * the 2026 competition robot repo, not this one.
  *
  * <p>Why this exists: IDs used to be scattered across {@code TunerConstants},
- * {@code IntakeRoller}, {@code Indexer}, {@code ShooterRoller}, and the LED
- * subsystems. That made it easy to ship two devices with the same ID, or to
- * change wiring without changing code. Add a device here first, then reference
- * it from the subsystem.
+ * the LED subsystems, and the drivetrain. Add a device here first, then
+ * reference it from the subsystem.
  *
  * <p>Scheme: the 10s place is the module (1 = front left, 2 = front right,
  * 3 = back left, 4 = back right); the 1s place is the function (1 = steer,
- * 2 = drive, 3 = CANcoder). This matches the 2026 competition robot and the
- * team's Phoenix Tuner X runbook.
+ * 2 = drive, 3 = CANcoder).
  *
  * <p>Verify every value in Phoenix Tuner X before trusting it. See
  * {@code shared/robot/can_ids.md} in the context repo.
@@ -26,7 +28,7 @@ public final class CanIds {
   /** CTRE CANivore carrying the swerve modules and the Pigeon 2. */
   public static final String CANIVORE_BUS = "Swerve Drive";
 
-  /** roboRIO native CAN bus (REV controllers and the CANdle). */
+  /** roboRIO native CAN bus. The CANdle is on this bus, not the CANivore. */
   public static final String RIO_CAN_BUS = "rio";
 
   // ── CANivore: swerve modules + IMU ─────────────────────────────────────
@@ -49,16 +51,8 @@ public final class CanIds {
   public static final int BACK_RIGHT_DRIVE = 42;
   public static final int BACK_RIGHT_ENCODER = 43;
 
-  // ── roboRIO native CAN: mechanisms + LEDs ──────────────────────────────
+  // ── roboRIO native CAN: LEDs ───────────────────────────────────────────
 
   /** CTRE CANdle. Confirmed on the 2026 robot and on native CAN, not the CANivore. */
   public static final int CANDLE = 49;
-
-  public static final int INTAKE_ROLLER = 3;
-  public static final int INDEXER_LEADER = 4;
-  public static final int INDEXER_FOLLOWER = 5;
-  public static final int SHOOTER_LEADER = 6;
-  public static final int SHOOTER_FOLLOWER_1 = 7;
-  public static final int SHOOTER_FOLLOWER_2 = 8;
-  public static final int SHOOTER_FOLLOWER_3 = 9;
 }
