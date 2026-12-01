@@ -2,6 +2,7 @@ package frc.robot.Drivetrain;
 
 import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.Utils;
+import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
@@ -31,7 +32,8 @@ import static edu.wpi.first.units.Units.Volts;
 /**
  * MK5n swerve drivetrain with CTRE odometry and AprilTag vision fusion.
  */
-public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain implements Subsystem {
+public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain
+        implements Subsystem, DrivetrainIO {
 
     private Vision m_vision = null;
     private int m_lastVisionMeasurementCount = 0;
@@ -118,6 +120,18 @@ public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain i
 
     public int getLastVisionMeasurementCount() {
         return m_lastVisionMeasurementCount;
+    }
+
+    @Override
+    public DrivetrainInputs inputs() {
+        SwerveDriveState state = getState();
+        return new DrivetrainInputs(
+                state.Pose,
+                state.Speeds,
+                state.ModuleStates,
+                state.ModuleTargets,
+                getOperatorForwardDirection(),
+                state.OdometryPeriod);
     }
 
     public Command sysIdQuasistatic(SysIdRoutine.Direction direction) {

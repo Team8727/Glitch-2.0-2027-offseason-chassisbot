@@ -85,13 +85,22 @@ The suite is one compilation and one Gradle test run:
 | Suite | Tests | Result |
 | --- | ---: | --- |
 | `main` robot baseline | 14 | 14 passed |
-| `Beako-RIO` exercise | 17 | 17 passed |
-| **Total** | **31** | **31 passed, 0 failed, 0 skipped, 0 errored** |
+| `Beako-RIO` exercise | 38 | 38 passed |
+| **Total** | **52** | **52 passed, 0 failed, 0 skipped, 0 errored** |
 
 Counts come from `build/test-results/test/TEST-*.xml`, not from the build status
 alone. Per class: `LEDSubsystemTest` 11, `PhoenixLedOutputTest` 3,
-`PathPlannerFilesTest` 3, `TunerConstantsTest` 3, `StatusLEDsTest` 5, and
-`VisionMeasurementFilterTest` 6.
+`PathPlannerFilesTest` 3, `TunerConstantsTest` 3, `StatusLEDsTest` 5,
+`VisionMeasurementFilterTest` 6, `VisionTest` 14, and `DrivetrainInputsTest` 7.
+
+## IO layer
+
+The drivetrain and vision code now sit behind IO interfaces: `VisionIO` with
+`PhotonVisionIO` as the adapter, and `DrivetrainIO` with `CTRESwerveDrivetrain`
+as the adapter. `Vision` keeps the acceptance policy and `DrivetrainInputs`
+carries the vendor-free drivetrain snapshot. See
+[the IO layer notes](io-layer.md). This is a structure change only: the same
+hardware paths run, and the new tests prove the logic layer with fakes.
 
 ## What this does not prove
 

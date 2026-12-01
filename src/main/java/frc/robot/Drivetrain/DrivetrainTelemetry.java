@@ -48,7 +48,11 @@ public class DrivetrainTelemetry {
     private final StringPublisher ledState =
             elastic.getStringTopic("LED/State").publish();
 
-    public DrivetrainTelemetry(CTRESwerveDrivetrain drivetrain) {
+    /**
+     * Publishes drivetrain state. Takes the {@link DrivetrainIO} seam so a fake or
+     * simulated drivetrain can drive the same dashboard widgets in tests.
+     */
+    public DrivetrainTelemetry(DrivetrainIO drivetrain) {
         SmartDashboard.putData("Field", field2d);
         drivetrain.registerTelemetry(this::telemeterize);
     }

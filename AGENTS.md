@@ -14,6 +14,10 @@
   `frc.robot.Subsystems` for subsystems, `frc.robot.Commands` for commands.
 - **GlitchLib is no longer used in this project.** Do not reference it, restore
   the submodule, or add its sources back to the build.
+- **Hardware access goes through an IO interface.** Keep vendor types in the
+  adapter (`PhotonVisionIO`, `PhoenixLedOutput`, `CTRESwerveDrivetrain`) and keep
+  policy and math in the logic layer so it takes a fake in tests. See
+  [docs/io-layer.md](docs/io-layer.md).
 
 ## Build & test
 

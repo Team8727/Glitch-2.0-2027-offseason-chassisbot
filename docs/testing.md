@@ -103,6 +103,8 @@ functions and file/constant loading; they do not touch hardware.
 | Drive constants | MK5n gear ratios, 4.39 m/s free speed, four modules defined | A wrong ratio silently scales every auto |
 | Path assets | `DriveForward`, `Circle`, and `pathplanner/settings.json` load | Missing deploy files fail only on the field |
 | Vision filtering | Field/margin rejection, pose-height rejection, distance-scaled std devs, single-tag ambiguity gates, steer-offset normalization | Bad measurements must not be fused |
+| Vision IO seam | A fake `VisionIO` drives one control loop; good estimates are fused, stale/far/ambiguous/out-of-field ones are dropped, activity and connectivity follow the input | Policy changes are testable without cameras |
+| Drivetrain IO seam | `DrivetrainInputs` reports speed, odometry hertz, module counts, and defensively copies module arrays | Logic code cannot mutate live drivetrain state |
 
 Only `StatusLEDs` is instantiated at runtime; `LEDSubsystem` is compiled and
 tested but not wired, so the robot creates one `CANdle` handle, not two. See
