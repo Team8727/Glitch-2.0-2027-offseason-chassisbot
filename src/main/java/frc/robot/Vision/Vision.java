@@ -3,26 +3,22 @@ package frc.robot.Vision;
 import dev.doglog.DogLog;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.Timer;
-import org.photonvision.EstimatedRobotPose;
-import org.photonvision.PhotonCamera;
-import org.photonvision.PhotonPoseEstimator;
-import org.photonvision.simulation.PhotonCameraSim;
-import org.photonvision.simulation.SimCameraProperties;
-import org.photonvision.simulation.VisionSystemSim;
-import org.photonvision.targeting.PhotonPipelineResult;
-import org.photonvision.targeting.PhotonTrackedTarget;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
 
 /**
- * PhotonVision facade for the two front RubikPi cameras.
+ * PhotonVision logic layer for the two front RubikPi cameras.
+ *
+ * <p>This class owns every policy decision: which estimates are trustworthy, how
+ * stale they may be, and how much to trust them. It reads hardware through
+ * {@link VisionIO}, so it contains no PhotonVision types and can be unit-tested
+ * with a fake IO layer.
  *
  * <p>Real-robot vision is disabled until both camera transforms are measured and
  * {@link VisionConstants#CAMERA_TRANSFORMS_CONFIGURED} is set to true.
@@ -38,25 +34,11 @@ public class Vision {
         public static final double ANGULAR_STD_DEV = 1e6;
     }
 
-    private static final class CameraBundle {
-        final String name;
-        final Transform3d robotToCamera;
-        final PhotonCamera camera;
-        final PhotonPoseEstimator estimator;
-        PhotonCameraSim cameraSim;
-
-        CameraBundle(String name, Transform3d robotToCamera) {
-            this.name = name;
-            this.robotToCamera = robotToCamera;
-            this.camera = new PhotonCamera(name);
-            this.estimator = new PhotonPoseEstimator(VisionConstants.FIELD_LAYOUT, robotToCamera);
-        }
-    }
-
-    private final List<CameraBundle> cameras = new ArrayList<>();
-    private final List<Measurement> pending = new ArrayList<>();
+    private final VisionIO io;
+    private final DoubleSupplier clockSeconds;
+    private final BooleanSupplier transformsConfigured;
     private final boolean simulation;
-    private final VisionSystemSim visionSim;
+    private final List<Measurement> pending = new ArrayList<>();
 
     private boolean enabled = true;
     private boolean warnedTransformsMissing = false;
@@ -64,33 +46,25 @@ public class Vision {
     private Optional<Pose2d> latestAcceptedPose = Optional.empty();
     private int lastAcceptedCount = 0;
 
+    /** Production vision: PhotonVision cameras, WPILib clock, configured transforms. */
     public Vision() {
-        simulation = RobotBase.isSimulation();
-        cameras.add(new CameraBundle(
-                VisionConstants.FRONT_LEFT_CAMERA, VisionConstants.ROBOT_TO_FRONT_LEFT));
-        cameras.add(new CameraBundle(
-                VisionConstants.FRONT_RIGHT_CAMERA, VisionConstants.ROBOT_TO_FRONT_RIGHT));
+        this(new PhotonVisionIO(),
+                Timer::getFPGATimestamp,
+                () -> VisionConstants.CAMERA_TRANSFORMS_CONFIGURED);
+    }
 
-        if (simulation) {
-            visionSim = new VisionSystemSim("photonSim");
-            visionSim.addAprilTags(VisionConstants.FIELD_LAYOUT);
-            SimCameraProperties properties = new SimCameraProperties();
-            properties.setCalibration(
-                    VisionConstants.SIM_WIDTH,
-                    VisionConstants.SIM_HEIGHT,
-                    Rotation2d.fromDegrees(VisionConstants.SIM_FOV_DEG));
-            properties.setCalibError(0.25, 0.08);
-            properties.setFPS(VisionConstants.SIM_FPS);
-            properties.setAvgLatencyMs(VisionConstants.SIM_AVG_LATENCY_MS);
-            properties.setLatencyStdDevMs(VisionConstants.SIM_LATENCY_STD_DEV_MS);
-
-            for (CameraBundle bundle : cameras) {
-                bundle.cameraSim = new PhotonCameraSim(bundle.camera, properties);
-                visionSim.addCamera(bundle.cameraSim, bundle.robotToCamera);
-            }
-        } else {
-            visionSim = null;
-        }
+    /**
+     * Testable vision logic layer.
+     *
+     * @param io hardware seam; a fake in tests
+     * @param clockSeconds monotonic clock in seconds, used for staleness checks
+     * @param transformsConfigured whether the measured camera transforms are in place
+     */
+    Vision(VisionIO io, DoubleSupplier clockSeconds, BooleanSupplier transformsConfigured) {
+        this.io = io;
+        this.clockSeconds = clockSeconds;
+        this.transformsConfigured = transformsConfigured;
+        this.simulation = io.isSimulation();
     }
 
     public void periodic(Pose2d referencePose) {
@@ -110,14 +84,14 @@ public class Vision {
         if (!enabled) {
             return;
         }
-        processAllCameras(referencePose);
+        process();
     }
 
     public List<Measurement> drainMeasurements(Pose2d referencePose) {
         if (simulation) {
-            visionSim.update(new Pose3d(referencePose));
+            io.updateSimulation(new Pose3d(referencePose));
             if (enabled) {
-                processAllCameras(referencePose);
+                process();
             }
         }
         List<Measurement> output = List.copyOf(pending);
@@ -138,14 +112,14 @@ public class Vision {
     }
 
     public boolean areTransformsConfigured() {
-        return simulation || VisionConstants.CAMERA_TRANSFORMS_CONFIGURED;
+        return simulation || transformsConfigured.getAsBoolean();
     }
 
     public boolean isVisionActive() {
         return areTransformsConfigured()
                 && enabled
                 && latestAcceptedTimestamp > 0.0
-                && Timer.getFPGATimestamp() - latestAcceptedTimestamp
+                && clockSeconds.getAsDouble() - latestAcceptedTimestamp
                         <= VisionConstants.MAX_MEASUREMENT_AGE_SECONDS;
     }
 
@@ -154,48 +128,35 @@ public class Vision {
     }
 
     public boolean isFrontLeftConnected() {
-        return cameras.get(0).camera.isConnected();
+        return io.isConnected(VisionConstants.FRONT_LEFT_CAMERA);
     }
 
     public boolean isFrontRightConnected() {
-        return cameras.get(1).camera.isConnected();
+        return io.isConnected(VisionConstants.FRONT_RIGHT_CAMERA);
     }
 
-    private void processAllCameras(Pose2d referencePose) {
+    /** Drains the IO layer once and keeps only the estimates that pass every gate. */
+    private void process() {
         int accepted = 0;
-        for (CameraBundle bundle : cameras) {
-            accepted += processCamera(bundle, referencePose);
+        for (VisionIO.CameraFrame frame : io.drainFrames()) {
+            int acceptedThisFrame = acceptEstimates(frame);
+            accepted += acceptedThisFrame;
+
+            DogLog.log("Vision/" + frame.cameraName() + "/Connected", frame.connected());
+            DogLog.log("Vision/" + frame.cameraName() + "/HasTargets", frame.hasTargets());
+            DogLog.log("Vision/" + frame.cameraName() + "/Accepted", acceptedThisFrame);
         }
         lastAcceptedCount = accepted;
     }
 
-    private int processCamera(CameraBundle bundle, Pose2d referencePose) {
-        List<PhotonPipelineResult> results = bundle.camera.getAllUnreadResults();
-        if (results == null || results.isEmpty()) {
-            DogLog.log("Vision/" + bundle.name + "/Connected", bundle.camera.isConnected());
-            DogLog.log("Vision/" + bundle.name + "/HasTargets", false);
-            return 0;
-        }
-
+    private int acceptEstimates(VisionIO.CameraFrame frame) {
         int accepted = 0;
-        boolean anyTargets = false;
-        for (PhotonPipelineResult result : results) {
-            anyTargets |= result.hasTargets();
-            Optional<EstimatedRobotPose> estimate = bundle.estimator.estimateCoprocMultiTagPose(result);
-            boolean multiTag = estimate.isPresent();
-            if (estimate.isEmpty()) {
-                estimate = bundle.estimator.estimateLowestAmbiguityPose(result);
-            }
-            if (estimate.isEmpty()) {
+        for (VisionIO.PoseEstimate estimate : frame.estimates()) {
+            if (!VisionMeasurementFilter.isPoseHeightValid(estimate.estimatedPose())) {
                 continue;
             }
 
-            EstimatedRobotPose robotPose = estimate.get();
-            if (!VisionMeasurementFilter.isPoseHeightValid(robotPose.estimatedPose)) {
-                continue;
-            }
-
-            Pose2d fieldPose = robotPose.estimatedPose.toPose2d();
+            Pose2d fieldPose = estimate.estimatedPose().toPose2d();
             if (!VisionMeasurementFilter.isPoseInField(
                     fieldPose,
                     VisionConstants.FIELD_LAYOUT,
@@ -203,8 +164,8 @@ public class Vision {
                 continue;
             }
 
-            List<PhotonTrackedTarget> targets = robotPose.targetsUsed;
-            if (targets == null || targets.isEmpty()) {
+            List<VisionIO.TargetObservation> targets = estimate.targets();
+            if (targets.isEmpty()) {
                 continue;
             }
 
@@ -213,14 +174,14 @@ public class Vision {
             if (avgDistance > VisionConstants.MAX_DISTANCE_METERS) {
                 continue;
             }
-            if (!multiTag
+            if (!estimate.multiTag()
                     && !VisionMeasurementFilter.shouldAcceptSingleTag(maxAmbiguity, avgDistance)) {
                 continue;
             }
 
-            double timestamp = simulation ? Timer.getFPGATimestamp() : robotPose.timestampSeconds;
+            double timestamp = estimate.timestampSeconds();
             if (!simulation
-                    && Timer.getFPGATimestamp() - timestamp
+                    && clockSeconds.getAsDouble() - timestamp
                             > VisionConstants.MAX_MEASUREMENT_AGE_SECONDS) {
                 continue;
             }
@@ -235,31 +196,27 @@ public class Vision {
             latestAcceptedTimestamp = timestamp;
             accepted++;
 
-            DogLog.log("Vision/" + bundle.name + "/LastPoseX", fieldPose.getX());
-            DogLog.log("Vision/" + bundle.name + "/LastPoseY", fieldPose.getY());
-            DogLog.log("Vision/" + bundle.name + "/LastDistance", avgDistance);
-            DogLog.log("Vision/" + bundle.name + "/LastAmbiguity", maxAmbiguity);
-            DogLog.log("Vision/" + bundle.name + "/MultiTag", multiTag);
+            DogLog.log("Vision/" + frame.cameraName() + "/LastPoseX", fieldPose.getX());
+            DogLog.log("Vision/" + frame.cameraName() + "/LastPoseY", fieldPose.getY());
+            DogLog.log("Vision/" + frame.cameraName() + "/LastDistance", avgDistance);
+            DogLog.log("Vision/" + frame.cameraName() + "/LastAmbiguity", maxAmbiguity);
+            DogLog.log("Vision/" + frame.cameraName() + "/MultiTag", estimate.multiTag());
         }
-
-        DogLog.log("Vision/" + bundle.name + "/Connected", bundle.camera.isConnected());
-        DogLog.log("Vision/" + bundle.name + "/HasTargets", anyTargets);
-        DogLog.log("Vision/" + bundle.name + "/Accepted", accepted);
         return accepted;
     }
 
-    private static double averageDistanceMeters(List<PhotonTrackedTarget> targets) {
+    private static double averageDistanceMeters(List<VisionIO.TargetObservation> targets) {
         double sum = 0.0;
-        for (PhotonTrackedTarget target : targets) {
-            sum += target.getBestCameraToTarget().getTranslation().getNorm();
+        for (VisionIO.TargetObservation target : targets) {
+            sum += target.distanceMeters();
         }
         return sum / targets.size();
     }
 
-    private static double maxAmbiguity(List<PhotonTrackedTarget> targets) {
+    private static double maxAmbiguity(List<VisionIO.TargetObservation> targets) {
         double max = -1.0;
-        for (PhotonTrackedTarget target : targets) {
-            max = Math.max(max, target.getPoseAmbiguity());
+        for (VisionIO.TargetObservation target : targets) {
+            max = Math.max(max, target.ambiguity());
         }
         return max;
     }
