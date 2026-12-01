@@ -3,20 +3,6 @@ plugins {
     id "edu.wpi.first.GradleRIO" version "2026.2.1"
 }
 
-sourceSets {
-  main {
-    java {
-      srcDirs += ['src/main/java', 'GlitchLib/Glitch/Lib/main']
-    }
-  }
-
-  test {
-    java {
-      srcDirs += ['src/test/java', 'GlitchLib/Glitch/Lib/test']
-    }
-  }
-}
-
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(file('.java-version').text.trim().toInteger())

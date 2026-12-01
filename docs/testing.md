@@ -14,21 +14,17 @@ The baseline is adapted from the competition repo
 | Gradle | `gradle/wrapper/gradle-wrapper.properties` | 8.11, checksum verified |
 | GradleRIO / WPILib | `build.gradle` | 2026.2.1 |
 | CTRE Phoenix | `vendordeps/Phoenix6-26.1.1.json` | 26.1.1 |
-| REV | `vendordeps/REVLib.json` | 2026.0.2 (used by GlitchLib) |
-| PhotonVision | `vendordeps/photonlib.json` | v2026.2.2 (used by GlitchLib) |
+| REV | `vendordeps/REVLib.json` | 2026.0.2 |
+| PhotonVision | `vendordeps/photonlib.json` | v2026.2.2 |
 | Command framework | `vendordeps/WPILibNewCommands.json` | WPILib-selected version |
-| GlitchLib | Git submodule entry | `2832afe35dd10c3b9226e48d82cd45e3a06a962a` |
 | JUnit | `build.gradle` | 5.10.1 |
 
-The full pinned GlitchLib source and its tests are compiled without modifying
-the library. Its motor and vision classes require REV and PhotonVision even
-though the robot baseline currently uses only its LED patterns. Unused
-competition dependencies (PathPlanner, Studica, URCL) are not carried over.
+The robot source compiles directly against WPILib and the declared vendor
+libraries. Unused competition dependencies (PathPlanner, Studica, URCL) are not
+carried over.
 
-After pulling a dependency change, run `git submodule update --init --recursive`
-and `./gradlew build` while online. Do not use `git submodule update --remote`:
-that would move the library away from the reviewed revision. Do not rely on
-manually copied jars or uncommitted local Maven packages.
+After pulling a dependency change, run `./gradlew build` while online. Do not
+rely on manually copied jars or uncommitted local Maven packages.
 
 Java's major version is shared; this does not force identical JDK patch versions
 or operating systems. `./gradlew --version` reports the Gradle runtime, and Gradle
@@ -61,9 +57,9 @@ prove every vendor native library works on every Mac architecture.
    learning, and hardware-limit sections. Be able to explain an assertion and
    predict a change that would make it fail.
 
-`build` runs both robot and library tests and rejects a result with no executed
-robot tests. A focused `test --tests ...` run is useful feedback but is not a
-replacement for the full build. Local HTML results are at
+`build` runs the robot tests and rejects a result with no executed robot tests.
+A focused `test --tests ...` run is useful feedback but is not a replacement for
+the full build. Local HTML results are at
 `build/reports/tests/test/index.html`.
 
 The naming pattern is a team convention, not a GitHub requirement. It makes
@@ -91,8 +87,7 @@ renamed just to adopt this convention for new work.
 
 The tests use a fake LED output and clock, with WPILib desktop HAL initialized.
 They execute real rendering and mode logic but do not create a physical CANdle.
-Random fire-animation frames are not golden-image tested. Time advances without
-sleeping. The library's own tests run alongside these tests.
+Time advances without sleeping.
 
 ## Reading CI feedback
 
@@ -108,8 +103,8 @@ failure. Reports are retained for 14 days.
   API. Do not invent vendor classes or upgrade libraries just to silence it.
 - **Behavioral failure:** compare expected and actual results against the
   requirement. Fix the code, or explicitly discuss why the requirement changed.
-- **Unexpected skips/no robot tests:** restore meaningful tests. The shared
-  library passing alone is insufficient.
+- **Unexpected skips/no robot tests:** restore meaningful tests. A partial
+  suite passing alone is insufficient.
 
 For a bug fix, first run the new regression test against the old behavior and
 record its failure; then apply the fix and rerun it. Do not weaken expectations

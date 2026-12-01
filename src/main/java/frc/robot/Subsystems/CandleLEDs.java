@@ -20,18 +20,17 @@ import static edu.wpi.first.units.Units.Seconds;
 /**
  * Abstract base class for a CTRE CANdle-driven LED strip.
  *
- * <p>This class replaces the PWM {@code AddressableLED} layer of GlitchLib's
- * {@code AbstractLEDS} with a Phoenix 6 CANdle, while keeping the same
- * per-section pattern model: each section has a base pattern that it returns to
- * after a timed pattern finishes, so WPILib {@link LEDPattern}s (including the
- * GlitchLib fire patterns) compose exactly like they do on the PWM strip.
+ * <p>This class provides a CANdle-backed replacement for the team's previous
+ * PWM {@code AddressableLED} layer while keeping the same per-section pattern
+ * model: each section has a base pattern that it returns to after a timed pattern
+ * finishes, so WPILib {@link LEDPattern}s compose exactly like they do on a PWM
+ * strip.
  *
  * <p>Because the CANdle cannot consume an {@code AddressableLEDBuffer} directly,
  * patterns are rendered into an on-roboRIO buffer and then streamed to the CANdle
  * through a hardware adapter. The strip is only refreshed
- * at most once every {@link #ledRefreshPeriodSeconds} seconds, matching the cadence
- * of GlitchLib's {@code AbstractLEDS}. This limits CAN traffic; it is not an
- * assessment of visual or photosensitivity safety.
+ * at most once every {@link #ledRefreshPeriodSeconds} seconds. This limits CAN
+ * traffic; it is not an assessment of visual or photosensitivity safety.
  */
 public abstract class CandleLEDs extends SubsystemBase {
 

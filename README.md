@@ -11,7 +11,6 @@ network access for Gradle to download the declared dependencies. VS Code is
 not required for CI. The first build needs internet access.
 
 ```sh
-git submodule update --init --recursive
 ./gradlew build
 ```
 
@@ -19,6 +18,7 @@ Windows uses `gradlew.bat`. GitHub Actions runs the same build on pushes to all
 branches that contain the workflow, pull requests, merge groups, and manual runs.
 CI never deploys code to the robot.
 
-Read [Testing and learning](docs/testing.md) for targeted test commands,
-understanding failures, dependency synchronization, and the remaining hardware
-checks. See [AGENTS.md](AGENTS.md) for Kilo and other coding-agent instructions.
+GlitchLib is no longer used by this repository. Read
+[Testing and learning](docs/testing.md) for targeted test commands, understanding
+failures, dependency synchronization, and the remaining hardware checks. See
+[AGENTS.md](AGENTS.md) for Kilo and other coding-agent instructions.
