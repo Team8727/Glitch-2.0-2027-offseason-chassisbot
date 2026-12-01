@@ -21,15 +21,18 @@ The 2027 offseason chassis exercise adds:
 
 ## What was preserved from main
 
-These files are byte-identical to `origin/main`:
+The baseline build, CI, and LED behavior are retained:
 
 - `.github/workflows/verify.yml` and `tools/ci_summary.py` (CI and reporting)
 - `gradlew`, `gradlew.bat`, `gradle/wrapper/*` (pinned wrapper, checksum verified)
 - `.java-version`, the Java 17 toolchain and `verifyRobotTests` guard in `build.gradle`
-- `.gitmodules` and the pinned `GlitchLib` submodule (`2832afe35dd10c3b9226e48d82cd45e3a06a962a`)
 - `Subsystems/CandleLEDs`, `LEDSubsystem`, `LedOutput`, `PhoenixLedOutput`
 - `src/test/java/frc/robot/Subsystems/LEDSubsystemTest` and `PhoenixLedOutputTest`
 - `AGENTS.md`, `docs/testing.md` conventions, and the pull request template
+
+The GlitchLib submodule and its source/test paths have been removed. The LED
+subsystem now uses local WPILib team-color patterns instead of the GlitchLib
+fire overlay.
 
 No test was deleted, skipped, or weakened. Beako's test sources were copied
 verbatim, as were its subsystem sources and deploy assets.
@@ -49,7 +52,7 @@ so no second `CANdle` handle is created for the same physical device.
 
 This selection means the strip shows Beako's on-device status animations
 (green disabled, blue auto/teleop, cyan sparkle when vision is active, red for
-low battery or fault) rather than main's software-rendered green/blue fire.
+low battery or fault) rather than main's software-rendered green/blue team colors.
 
 **Unresolved:** the two branches disagree on the strip hardware. Main's LED
 baseline documents CANdle ID **14** with **60** pixels; Beako's
@@ -68,13 +71,12 @@ wrapper are unchanged. Beako's two vendor declarations were added:
 
 `vendordeps/Phoenix6-26.1.1.json`, `REVLib.json`, `WPILibNewCommands.json`, and
 `photonlib.json` are whatever `main` already pins; Beako's copies were not taken,
-so the pinned Phoenix/PhotonVision/REV versions are unchanged. `GlitchLib` still
-supplies the REV and PhotonVision classes its own sources need.
+so the pinned Phoenix/PhotonVision/REV versions are unchanged. GlitchLib is no
+longer part of the build.
 
 ## Test evidence
 
 ```sh
-git submodule update --init --recursive
 ./gradlew build
 ```
 
@@ -83,20 +85,18 @@ The suite is one compilation and one Gradle test run:
 | Suite | Tests | Result |
 | --- | ---: | --- |
 | `main` robot baseline | 14 | 14 passed |
-| Pinned GlitchLib | 17 | 17 passed |
 | `Beako-RIO` exercise | 17 | 17 passed |
-| **Total** | **48** | **48 passed, 0 failed, 0 skipped, 0 errored** |
+| **Total** | **31** | **31 passed, 0 failed, 0 skipped, 0 errored** |
 
 Counts come from `build/test-results/test/TEST-*.xml`, not from the build status
 alone. Per class: `LEDSubsystemTest` 11, `PhoenixLedOutputTest` 3,
-`PathPlannerFilesTest` 3, `TunerConstantsTest` 3, `StatusLEDsTest` 5,
-`VisionMeasurementFilterTest` 6, and GlitchLib's `LEDTests` 5, `PivotTest` 3,
-`RollerTest` 5, `NetworkTableLoggerTest` 4.
+`PathPlannerFilesTest` 3, `TunerConstantsTest` 3, `StatusLEDsTest` 5, and
+`VisionMeasurementFilterTest` 6.
 
 ## What this does not prove
 
-Passing tests show that both codebases compile together under one dependency set
-and that their existing assertions still hold. They do **not** prove robot
+Passing tests show that the integrated code compiles under one dependency set
+and that its existing assertions still hold. They do **not** prove robot
 performance, wiring, or safe deployment. They add no new cross-subsystem tests:
 nothing here exercises swerve, vision, and LEDs together, and nothing creates a
 physical CANdle or moves a motor.

@@ -10,10 +10,6 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 BASELINE = {
-    "Glitch.Lib.BaseMechanisms.PivotTest": 3,
-    "Glitch.Lib.BaseMechanisms.RollerTest": 5,
-    "Glitch.Lib.LEDTests": 5,
-    "Glitch.Lib.utilities.NetworkTableLoggerTest": 4,
     "frc.robot.Subsystems.LEDSubsystemTest": 11,
     "frc.robot.Subsystems.PhoenixLedOutputTest": 3,
 }
@@ -48,7 +44,7 @@ def main():
         "| --- | ---: | ---: |",
     ]
 
-    for label, expected in (("Baseline (main + GlitchLib)", BASELINE),
+    for label, expected in (("Baseline (main)", BASELINE),
                             ("Beako-RIO exercise", EXERCISE)):
         passed = 0
         for name, count in expected.items():

@@ -16,12 +16,12 @@ def summarize(report_dir, outcome):
     lines = ["## Build and behavioral tests", "",
              f"Build result: **{html.escape(outcome or 'not run')}**.", "",
              f"Tests: **{passed} passed**, **{len(failures)} failed**, **{skipped} skipped**. "
-             f"Robot tests executed: **{robot}** (separate from shared-library tests).", ""]
+             f"Robot tests executed: **{robot}**.", ""]
     if not tests:
         lines += ["**No test results were produced. Robot behavior has not been verified.**",
                   "Check the first failed setup or build step; dependencies or compilation may have prevented tests from starting.", ""]
     elif robot == 0:
-        lines += ["**No robot tests executed.** Library tests alone do not establish that this robot behaves correctly.", ""]
+        lines += ["**No robot tests executed.** A non-robot or partial suite does not establish that this robot behaves correctly.", ""]
     if failures:
         lines += ["### Behaviors to investigate", ""]
         for test in failures[:20]:
