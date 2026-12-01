@@ -4,7 +4,8 @@
 
 package frc.robot.Subsystems;
 
-import Glitch.Lib.LEDs.GlitchLEDPatterns;
+import frc.robot.CanIds;
+
 import com.ctre.phoenix6.signals.StripTypeValue;
 import edu.wpi.first.wpilibj.LEDPattern;
 import edu.wpi.first.wpilibj.util.Color;
@@ -15,17 +16,16 @@ import static edu.wpi.first.units.Units.Second;
 /**
  * Team LED subsystem for the offseason chassisbot.
  *
- * <p>Drives the CTRE CANdle with green/blue fire patterns built on top of
- * GlitchLib's {@code GlitchLEDPatterns.fire(...)} overlay. The strip is a single
- * continuous section of {@value #LED_COUNT} LEDs, so all of the tunable values below
- * live in one block for easy on-bench adjustment.
+ * <p>Drives the CTRE CANdle with green/blue team-color patterns. The strip is a
+ * single continuous section of {@value #LED_COUNT} LEDs, so all of the tunable
+ * values below live in one block for easy on-bench adjustment.
  */
 public class LEDSubsystem extends CandleLEDs {
 
   // ---------- Tunable constants ----------
 
   /** CAN device ID of the CANdle. */
-  public static final int CANDLE_ID = 14;
+  public static final int CANDLE_ID = CanIds.CANDLE;
 
   /** Number of LEDs wired to the CANdle's VBUS output. */
   public static final int LED_COUNT = 60;
@@ -36,29 +36,19 @@ public class LEDSubsystem extends CandleLEDs {
   /** RGB channel order of the physical strip. */
   public static final StripTypeValue STRIP_TYPE = StripTypeValue.RGB;
 
-  /** Deep emerald flame body (team green). */
+  /** Deep emerald team color. */
   public static final Color EMERALD = new Color(0, 60, 35);
 
-  /** Royal blue flame body (team blue). */
+  /** Royal blue team color. */
   public static final Color ROYAL_BLUE = new Color(5, 20, 90);
-
-  /** Seconds between fire overlay updates. */
-  public static final double FIRE_UPDATE_TIME_SECONDS = 0.11;
-
-  /** Fire wave speed; 1.0 is normal, lower is slower. */
-  public static final double FIRE_SPEED = 0.5;
 
   // ---------- Patterns ----------
 
-  /** Fire overlay over an emerald body, tinted green toward the flame tips. */
-  public final LEDPattern greenFire =
-      GlitchLEDPatterns.fire(
-          LEDPattern.solid(EMERALD), FIRE_UPDATE_TIME_SECONDS, Color.kGreen, FIRE_SPEED);
+  /** Solid emerald pattern used while disabled. */
+  public final LEDPattern greenFire = LEDPattern.solid(EMERALD);
 
-  /** Fire overlay over a royal blue body, tinted blue toward the flame tips. */
-  public final LEDPattern blueFire =
-      GlitchLEDPatterns.fire(
-          LEDPattern.solid(ROYAL_BLUE), FIRE_UPDATE_TIME_SECONDS, Color.kBlue, FIRE_SPEED);
+  /** Solid royal blue pattern used while enabled. */
+  public final LEDPattern blueFire = LEDPattern.solid(ROYAL_BLUE);
 
   /** Scrolling white scan used to verify pixel order on the bench. */
   public final LEDPattern whiteScan =
@@ -88,19 +78,19 @@ public class LEDSubsystem extends CandleLEDs {
     return instance;
   }
 
-  /** Idle behavior while disabled: green fire. */
+  /** Idle behavior while disabled: green team color. */
   public void start() {
     strip.setBase(greenFire);
     strip.setPattern(greenFire);
   }
 
-  /** Autonomous mode: blue fire. */
+  /** Autonomous mode: blue team color. */
   public void autoInit() {
     strip.setBase(blueFire);
     strip.setPattern(blueFire);
   }
 
-  /** Teleoperated mode: blue fire. */
+  /** Teleoperated mode: blue team color. */
   public void teleopInit() {
     strip.setBase(blueFire);
     strip.setPattern(blueFire);

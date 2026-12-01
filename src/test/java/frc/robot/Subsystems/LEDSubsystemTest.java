@@ -40,13 +40,13 @@ class LEDSubsystemTest {
   @DisplayName("Mode transitions select green when disabled and blue in autonomous/teleop")
   void modesChooseTheirDocumentedBase() {
     leds.start();
-    assertSame(leds.greenFire, leds.strip.getBasePattern(), "Disabled mode should use green fire");
+    assertSame(leds.greenFire, leds.strip.getBasePattern(), "Disabled mode should use the green team color");
     assertSame(leds.greenFire, leds.strip.getCurrentPattern());
     leds.autoInit();
-    assertSame(leds.blueFire, leds.strip.getCurrentPattern(), "Autonomous should use blue fire");
+    assertSame(leds.blueFire, leds.strip.getCurrentPattern(), "Autonomous should use the blue team color");
     leds.start();
     leds.teleopInit();
-    assertSame(leds.blueFire, leds.strip.getBasePattern(), "Teleop should use blue fire");
+    assertSame(leds.blueFire, leds.strip.getBasePattern(), "Teleop should use the blue team color");
     assertSame(leds.blueFire, leds.strip.getCurrentPattern());
   }
 

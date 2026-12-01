@@ -15,10 +15,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Check out code and pinned GlitchLib
+      - name: Check out code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          submodules: recursive
           persist-credentials: false
 
       - name: Set up the repository's Java version
@@ -34,11 +33,14 @@ jobs:
         run: |
           java -version
           ./gradlew --version
-          git submodule status
 
       - name: Build and run tests
         id: build
         run: ./gradlew build --no-daemon --console=plain
+
+      - name: Verify baseline and exercise suites both ran
+        if: always()
+        run: python3 tools/verify_suites.py
 
       - name: Explain results
         if: always()

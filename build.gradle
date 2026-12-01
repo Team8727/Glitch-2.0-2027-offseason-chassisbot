@@ -3,20 +3,6 @@ plugins {
     id "edu.wpi.first.GradleRIO" version "2026.2.1"
 }
 
-sourceSets {
-  main {
-    java {
-      srcDirs += ['src/main/java', 'GlitchLib/Glitch/Lib/main']
-    }
-  }
-
-  test {
-    java {
-      srcDirs += ['src/test/java', 'GlitchLib/Glitch/Lib/test']
-    }
-  }
-}
-
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(file('.java-version').text.trim().toInteger())
@@ -101,7 +87,7 @@ test {
     }
 }
 
-// A build with only library tests (or no tests) must not imply robot behavior was verified.
+// A build with only non-robot tests (or no tests) must not imply robot behavior was verified.
 tasks.register('verifyRobotTests') {
     dependsOn test
     doLast {
@@ -113,7 +99,7 @@ tasks.register('verifyRobotTests') {
             }
         }
         if (executed == 0) {
-            throw new GradleException('No robot tests executed. Add or restore a meaningful frc.robot test; library tests alone do not verify robot behavior.')
+            throw new GradleException('No robot tests executed. Add or restore a meaningful frc.robot test; non-robot tests alone do not verify robot behavior.')
         }
     }
 }
