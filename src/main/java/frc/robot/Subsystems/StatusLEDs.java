@@ -1,5 +1,7 @@
 package frc.robot.Subsystems;
 
+import frc.robot.CanIds;
+
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.configs.CANdleConfiguration;
 import com.ctre.phoenix6.controls.ColorFlowAnimation;
@@ -31,7 +33,7 @@ public class StatusLEDs extends SubsystemBase {
         FAULT
     }
 
-    public static final int CANDLE_ID = 49;
+    public static final int CANDLE_ID = CanIds.CANDLE;
     public static final int LED_COUNT = 88;
     public static final double BRIGHTNESS_SCALAR = 0.6;
     public static final StripTypeValue STRIP_TYPE = StripTypeValue.RGB;
@@ -120,7 +122,7 @@ public class StatusLEDs extends SubsystemBase {
         if (!lastWriteHealthy && !candleFaultLogged) {
             candleFaultLogged = true;
             DriverStation.reportError(
-                    "CANdle is not responding on the CANivore. Check ID " + CANDLE_ID
+                    "CANdle is not responding on the roboRIO native CAN bus. Check ID " + CANDLE_ID
                             + " and the CAN bus.",
                     false);
         }

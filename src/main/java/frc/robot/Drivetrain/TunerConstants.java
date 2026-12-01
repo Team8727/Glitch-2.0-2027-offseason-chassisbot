@@ -1,5 +1,7 @@
 package frc.robot.Drivetrain;
 
+import frc.robot.CanIds;
+
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.*;
 import com.ctre.phoenix6.hardware.CANcoder;
@@ -68,7 +70,7 @@ public class TunerConstants {
     private static final CANcoderConfiguration encoderInitialConfigs = new CANcoderConfiguration();
     private static final Pigeon2Configuration pigeonConfigs = null;
 
-    public static final CANBus kCANBus = new CANBus("Swerve Drive", "./logs/swerve.hoot");
+    public static final CANBus kCANBus = new CANBus(CanIds.CANIVORE_BUS, "./logs/swerve.hoot");
 
     public static final LinearVelocity kSpeedAt12Volts = MetersPerSecond.of(4.39);
 
@@ -80,7 +82,7 @@ public class TunerConstants {
     private static final boolean kInvertLeftSide = false;
     private static final boolean kInvertRightSide = true;
 
-    private static final int kPigeonId = 2;
+    private static final int kPigeonId = CanIds.PIGEON;
 
     private static final MomentOfInertia kSteerInertia = KilogramSquareMeters.of(0.01);
     private static final MomentOfInertia kDriveInertia = KilogramSquareMeters.of(0.01);
@@ -116,9 +118,9 @@ public class TunerConstants {
                     .withDriveFrictionVoltage(kDriveFrictionVoltage);
 
     // Front Left
-    private static final int kFrontLeftDriveMotorId = 12;
-    private static final int kFrontLeftSteerMotorId = 11;
-    private static final int kFrontLeftEncoderId = 13;
+    private static final int kFrontLeftDriveMotorId = CanIds.FRONT_LEFT_DRIVE;
+    private static final int kFrontLeftSteerMotorId = CanIds.FRONT_LEFT_STEER;
+    private static final int kFrontLeftEncoderId = CanIds.FRONT_LEFT_ENCODER;
     /** TODO: calibrate with SteerOffsetCalibration. */
     public static final Angle kFrontLeftEncoderOffset = Rotations.of(0.0);
     private static final boolean kFrontLeftSteerMotorInverted = false;
@@ -128,9 +130,9 @@ public class TunerConstants {
     private static final Distance kFrontLeftYPos = Inches.of(10.375);
 
     // Front Right
-    private static final int kFrontRightDriveMotorId = 22;
-    private static final int kFrontRightSteerMotorId = 21;
-    private static final int kFrontRightEncoderId = 23;
+    private static final int kFrontRightDriveMotorId = CanIds.FRONT_RIGHT_DRIVE;
+    private static final int kFrontRightSteerMotorId = CanIds.FRONT_RIGHT_STEER;
+    private static final int kFrontRightEncoderId = CanIds.FRONT_RIGHT_ENCODER;
     /** TODO: calibrate with SteerOffsetCalibration. */
     public static final Angle kFrontRightEncoderOffset = Rotations.of(0.0);
     private static final boolean kFrontRightSteerMotorInverted = false;
@@ -140,9 +142,9 @@ public class TunerConstants {
     private static final Distance kFrontRightYPos = Inches.of(-10.375);
 
     // Back Left
-    private static final int kBackLeftDriveMotorId = 32;
-    private static final int kBackLeftSteerMotorId = 31;
-    private static final int kBackLeftEncoderId = 33;
+    private static final int kBackLeftDriveMotorId = CanIds.BACK_LEFT_DRIVE;
+    private static final int kBackLeftSteerMotorId = CanIds.BACK_LEFT_STEER;
+    private static final int kBackLeftEncoderId = CanIds.BACK_LEFT_ENCODER;
     /** TODO: calibrate with SteerOffsetCalibration. */
     public static final Angle kBackLeftEncoderOffset = Rotations.of(0.0);
     private static final boolean kBackLeftSteerMotorInverted = false;
@@ -152,9 +154,9 @@ public class TunerConstants {
     private static final Distance kBackLeftYPos = Inches.of(10.375);
 
     // Back Right
-    private static final int kBackRightDriveMotorId = 42;
-    private static final int kBackRightSteerMotorId = 41;
-    private static final int kBackRightEncoderId = 43;
+    private static final int kBackRightDriveMotorId = CanIds.BACK_RIGHT_DRIVE;
+    private static final int kBackRightSteerMotorId = CanIds.BACK_RIGHT_STEER;
+    private static final int kBackRightEncoderId = CanIds.BACK_RIGHT_ENCODER;
     /** TODO: calibrate with SteerOffsetCalibration. */
     public static final Angle kBackRightEncoderOffset = Rotations.of(0.0);
     private static final boolean kBackRightSteerMotorInverted = false;

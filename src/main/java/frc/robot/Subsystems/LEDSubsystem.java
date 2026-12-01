@@ -4,6 +4,8 @@
 
 package frc.robot.Subsystems;
 
+import frc.robot.CanIds;
+
 import com.ctre.phoenix6.signals.StripTypeValue;
 import edu.wpi.first.wpilibj.LEDPattern;
 import edu.wpi.first.wpilibj.util.Color;
@@ -23,7 +25,7 @@ public class LEDSubsystem extends CandleLEDs {
   // ---------- Tunable constants ----------
 
   /** CAN device ID of the CANdle. */
-  public static final int CANDLE_ID = 14;
+  public static final int CANDLE_ID = CanIds.CANDLE;
 
   /** Number of LEDs wired to the CANdle's VBUS output. */
   public static final int LED_COUNT = 60;
