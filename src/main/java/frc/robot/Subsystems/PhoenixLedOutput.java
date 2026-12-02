@@ -8,13 +8,14 @@ import com.ctre.phoenix6.signals.RGBWColor;
 import com.ctre.phoenix6.signals.StripTypeValue;
 import com.ctre.phoenix6.signals.VBatOutputModeValue;
 import edu.wpi.first.wpilibj.DriverStation;
+import frc.robot.Drivetrain.TunerConstants;
 
 /** Phoenix 6 version 26.1.1 adapter. CANdle indices 0–7 are onboard; the external strip starts at 8. */
 final class PhoenixLedOutput implements LedOutput {
   private final CANdle candle;
 
   PhoenixLedOutput(int deviceId, double brightness, StripTypeValue stripType) {
-    candle = new CANdle(deviceId);
+    candle = new CANdle(deviceId, TunerConstants.kCANBus);
     CANdleConfiguration config = new CANdleConfiguration();
     config.LED.BrightnessScalar = brightness;
     config.LED.StripType = stripType;

@@ -22,19 +22,19 @@ Verify every breaker and wire gauge with the electrical lead. This file is a map
 CANivore (USB to roboRIO)
   -> 4x MK5n drive + steer Talon FX
   -> 4x CANcoder
-  -> Pigeon 2 (ID 2)
+  -> Pigeon 2 (ID 1)
+  -> CANdle (ID 2)
   -> 120 ohm termination at both ends
 
 roboRIO native CAN
-  -> CANdle (ID 49)
+  -> (unused on this robot)
 
 roboRIO USB
   -> CANivore
 ```
 
-The CANdle is on native CAN because that is the configuration that worked on the 2026 robot.
-If the 2027 chassis moves it to the CANivore, change `StatusLEDs` to
-`new CANdle(CANDLE_ID, TunerConstants.kCANBus)` and re-test.
+The CANdle shares the CANivore bus with the swerve devices (confirmed in Tuner X). The 2026
+robot ran it on the roboRIO native CAN bus; re-test the strip after any bus change.
 
 ## Ethernet / USB
 
@@ -56,7 +56,7 @@ Driver Station laptop --Wi-Fi/Ethernet--> radio
 |---|---|
 | USB | CANivore |
 | Ethernet | radio |
-| CAN | CANdle (native) |
+| CAN | none (CANdle is on the CANivore) |
 | PWM/DIO | none on this chassis |
 
 SystemCore has native CAN ports. On `Beako-Syscore`, confirm whether the CANivore stays in

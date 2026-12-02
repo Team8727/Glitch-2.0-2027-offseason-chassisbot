@@ -1,6 +1,7 @@
 package frc.robot.Subsystems;
 
 import frc.robot.CanIds;
+import frc.robot.Drivetrain.TunerConstants;
 
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.configs.CANdleConfiguration;
@@ -68,9 +69,8 @@ public class StatusLEDs extends SubsystemBase {
     private boolean lastWriteHealthy = true;
 
     public StatusLEDs() {
-        // The 2026 robot proved this CANdle is reachable on the roboRIO native CAN bus,
-        // not the CANivore. Keep it native unless the strip is physically moved.
-        candle = new CANdle(CANDLE_ID);
+        // The CANdle shares the swerve CANivore bus (confirmed in Tuner X).
+        candle = new CANdle(CANDLE_ID, TunerConstants.kCANBus);
 
         CANdleConfiguration config = new CANdleConfiguration();
         config.LED.StripType = STRIP_TYPE;
@@ -122,8 +122,8 @@ public class StatusLEDs extends SubsystemBase {
         if (!lastWriteHealthy && !candleFaultLogged) {
             candleFaultLogged = true;
             DriverStation.reportError(
-                    "CANdle is not responding on the roboRIO native CAN bus. Check ID " + CANDLE_ID
-                            + " and the CAN bus.",
+                    "CANdle is not responding on the " + CanIds.CANIVORE_BUS
+                            + " CAN bus. Check ID " + CANDLE_ID + " and the bus.",
                     false);
         }
 

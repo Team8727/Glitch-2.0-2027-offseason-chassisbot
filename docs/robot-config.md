@@ -15,30 +15,30 @@
 | Wheel radius | 2.0 in | Verify with calipers |
 | Free speed at 12 V | 4.39 m/s | `TunerConstants.kSpeedAt12Volts` |
 | Track width / wheelbase | 20.75 in x 20.75 in | `TunerConstants` module X/Y = ±10.375 in |
-| CANivore name | `"Swerve Drive"` | `TunerConstants.kCANBus`; confirm in Tuner X |
-| Pigeon 2 ID | 2 | `TunerConstants.kPigeonId` |
+| CANivore name | `"ChassisBotCANivore"` | `CanIds.CANIVORE_BUS`; confirm in Tuner X |
+| Pigeon 2 ID | 1 | `CanIds.PIGEON` |
 
 ## CAN IDs
 
 | Device | ID | Bus |
 |---|---|---|
-| Front Left drive | 12 | CANivore |
-| Front Left steer | 11 | CANivore |
-| Front Left CANcoder | 13 | CANivore |
-| Front Right drive | 22 | CANivore |
-| Front Right steer | 21 | CANivore |
+| Front Left drive | 31 | CANivore |
+| Front Left steer | 32 | CANivore |
+| Front Left CANcoder | 33 | CANivore |
+| Front Right drive | 21 | CANivore |
+| Front Right steer | 22 | CANivore |
 | Front Right CANcoder | 23 | CANivore |
-| Back Left drive | 32 | CANivore |
-| Back Left steer | 31 | CANivore |
-| Back Left CANcoder | 33 | CANivore |
-| Back Right drive | 42 | CANivore |
-| Back Right steer | 41 | CANivore |
-| Back Right CANcoder | 43 | CANivore |
-| Pigeon 2 | 2 | CANivore |
-| CANdle | 49 | **roboRIO native CAN** |
+| Back Left drive (Tuner X: RearLeft) | 11 | CANivore |
+| Back Left steer (Tuner X: RearLeft) | 12 | CANivore |
+| Back Left CANcoder (Tuner X: RearLeft) | 13 | CANivore |
+| Back Right drive (Tuner X: RearRight) | 41 | CANivore |
+| Back Right steer (Tuner X: RearRight) | 42 | CANivore |
+| Back Right CANcoder (Tuner X: RearRight) | 43 | CANivore |
+| Pigeon 2 | 1 | CANivore |
+| CANdle | 2 | CANivore |
 
-The CANdle is deliberately native CAN. The 2026 robot's CANdle was unreachable on the
-CANivore but worked with `new CANdle(49)`. Do not move it without re-testing.
+The CANdle shares the swerve CANivore bus (confirmed in Tuner X). The 2026 robot ran it on
+the roboRIO native CAN bus; re-test the strip after any bus change.
 
 ## Encoder offsets
 
@@ -69,7 +69,7 @@ wheels pointed straight forward, then paste the measured rotations.
 
 | Item | Value |
 |---|---|
-| ID | 49 |
+| ID | 2 |
 | LED count | 88 (2026 measured; verify the 2027 strip) |
 | Strip type | RGB |
 | Brightness | 0.6 |
@@ -86,7 +86,7 @@ wheels pointed straight forward, then paste the measured rotations.
 - [ ] Measure wheel radius and module positions.
 - [ ] Calibrate all four encoder offsets.
 - [ ] Confirm the CANivore network name and that all 12 module devices + Pigeon appear.
-- [ ] Confirm the CANdle responds on native CAN with 88 LEDs.
+- [ ] Confirm the CANdle responds on the CANivore with 88 LEDs.
 - [ ] Confirm both cameras publish and the transforms are measured.
 - [ ] Run `./gradlew build` and `./gradlew simulateJava`.
 - [ ] Put the robot on blocks before enabling.

@@ -12,9 +12,9 @@ package frc.robot;
  * the LED subsystems, and the drivetrain. Add a device here first, then
  * reference it from the subsystem.
  *
- * <p>Scheme: the 10s place is the module (1 = front left, 2 = front right,
- * 3 = back left, 4 = back right); the 1s place is the function (1 = steer,
- * 2 = drive, 3 = CANcoder).
+ * <p>Scheme (matches Phoenix Tuner X): the 10s place is the module
+ * (1 = rear left, 2 = front right, 3 = front left, 4 = rear right); the 1s
+ * place is the function (1 = drive, 2 = steer, 3 = CANcoder).
  *
  * <p>Verify every value in Phoenix Tuner X before trusting it. See
  * {@code shared/robot/can_ids.md} in the context repo.
@@ -26,33 +26,31 @@ public final class CanIds {
   // ── Bus names ──────────────────────────────────────────────────────────
 
   /** CTRE CANivore carrying the swerve modules and the Pigeon 2. */
-  public static final String CANIVORE_BUS = "Swerve Drive";
+  public static final String CANIVORE_BUS = "ChassisBotCANivore";
 
-  /** roboRIO native CAN bus. The CANdle is on this bus, not the CANivore. */
+  /** roboRIO native CAN bus. No devices use it on this robot. */
   public static final String RIO_CAN_BUS = "rio";
 
-  // ── CANivore: swerve modules + IMU ─────────────────────────────────────
+  // ── CANivore: swerve modules + IMU + LEDs ──────────────────────────────
 
-  public static final int PIGEON = 2;
+  public static final int PIGEON = 1;
 
-  public static final int FRONT_LEFT_STEER = 11;
-  public static final int FRONT_LEFT_DRIVE = 12;
-  public static final int FRONT_LEFT_ENCODER = 13;
+  public static final int FRONT_LEFT_DRIVE = 31;
+  public static final int FRONT_LEFT_STEER = 32;
+  public static final int FRONT_LEFT_ENCODER = 33;
 
-  public static final int FRONT_RIGHT_STEER = 21;
-  public static final int FRONT_RIGHT_DRIVE = 22;
+  public static final int FRONT_RIGHT_DRIVE = 21;
+  public static final int FRONT_RIGHT_STEER = 22;
   public static final int FRONT_RIGHT_ENCODER = 23;
 
-  public static final int BACK_LEFT_STEER = 31;
-  public static final int BACK_LEFT_DRIVE = 32;
-  public static final int BACK_LEFT_ENCODER = 33;
+  public static final int BACK_LEFT_DRIVE = 11;
+  public static final int BACK_LEFT_STEER = 12;
+  public static final int BACK_LEFT_ENCODER = 13;
 
-  public static final int BACK_RIGHT_STEER = 41;
-  public static final int BACK_RIGHT_DRIVE = 42;
+  public static final int BACK_RIGHT_DRIVE = 41;
+  public static final int BACK_RIGHT_STEER = 42;
   public static final int BACK_RIGHT_ENCODER = 43;
 
-  // ── roboRIO native CAN: LEDs ───────────────────────────────────────────
-
-  /** CTRE CANdle. Confirmed on the 2026 robot and on native CAN, not the CANivore. */
-  public static final int CANDLE = 49;
+  /** CTRE CANdle. Shares the swerve CANivore bus (confirmed in Tuner X). */
+  public static final int CANDLE = 2;
 }
