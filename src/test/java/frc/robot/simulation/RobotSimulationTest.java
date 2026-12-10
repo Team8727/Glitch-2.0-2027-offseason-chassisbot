@@ -21,6 +21,9 @@ import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.Robot;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -74,6 +77,7 @@ class RobotSimulationTest {
     private static void runAuto(PacedRobot robot, Set<Command> finishedCommands,
             String autoName, String pathFile, double timeLimitSeconds) throws Exception {
         PathPlannerPath path = PathPlannerPath.fromPathFile(pathFile);
+        List<Translation2d> checkpoints = path.getPathPoses().stream().map(Pose2d::getTranslation).toList();
         var waypoints = path.getWaypoints();
         Pose2d goal = new Pose2d(waypoints.get(waypoints.size() - 1).anchor(), path.getGoalEndState().rotation());
         NetworkTableInstance networkTables = NetworkTableInstance.getDefault();
@@ -111,16 +115,20 @@ class RobotSimulationTest {
                         autoName + " must finish within " + timeLimitSeconds + " seconds");
                 observed = field.getRobotPose();
             } finally {
-                DriverStationSim.setEnabled(false);
-                robot.cycle();
-                assertEquals("DISABLED", led.get(), "Robot must report disabled after " + autoName);
+                try {
+                    DriverStationSim.setEnabled(false);
+                    robot.cycle();
+                    assertEquals("DISABLED", led.get(), "Robot must report disabled after " + autoName);
+                } finally {
+                    writeTrace(pathFile, checkpoints, samples);
+                }
             }
             double positionError = observed.getTranslation().getDistance(goal.getTranslation());
             double headingError = Math.abs(observed.getRotation().minus(goal.getRotation()).getDegrees());
             System.out.printf("%s goal %s, observed %s, error %.3f m and %.2f degrees%n",
                     autoName, goal, observed, positionError, headingError);
             assertAll(autoName,
-                    () -> checkRoute(autoName, path, samples),
+                    () -> checkRoute(autoName, checkpoints, samples),
                     () -> assertTrue(positionError <= POSITION_TOLERANCE_METERS,
                             () -> autoName + " goal " + goal + ", observed " + observed
                                     + "; position error must be at most " + POSITION_TOLERANCE_METERS + " m"),
@@ -130,8 +138,22 @@ class RobotSimulationTest {
         }
     }
 
-    private static void checkRoute(String autoName, PathPlannerPath path, List<Translation2d> samples) {
-        List<Translation2d> checkpoints = path.getPathPoses().stream().map(Pose2d::getTranslation).toList();
+    private static void writeTrace(String pathFile, List<Translation2d> planned, List<Translation2d> driven)
+            throws IOException {
+        Path traceDir = Path.of(System.getProperty("robotSimulationTraceDir", "build/robot-simulation-traces"));
+        Files.createDirectories(traceDir);
+        try (var writer = Files.newBufferedWriter(traceDir.resolve(pathFile + ".csv"))) {
+            writer.write("trace,x_m,y_m\n");
+            for (Translation2d point : planned) {
+                writer.write("planned," + point.getX() + "," + point.getY() + "\n");
+            }
+            for (Translation2d point : driven) {
+                writer.write("driven," + point.getX() + "," + point.getY() + "\n");
+            }
+        }
+    }
+
+    private static void checkRoute(String autoName, List<Translation2d> checkpoints, List<Translation2d> samples) {
         assertTrue(checkpoints.size() > 2, autoName + " must contain intermediate path points");
         assertTrue(!samples.isEmpty(), autoName + " must record odometry during the path");
         int nextCheckpoint = 0;
