@@ -18,16 +18,19 @@ from `dev` to `main` when the team has chosen a competition candidate.
 
 `./gradlew build` compiles the robot and runs the behavioral tests. The CI
 suite verifier checks that the expected tests ran and passed with zero skips.
-`./gradlew robotSimulationTest` runs a separate Java test process. It initializes
-WPILib's desktop HAL and the real robot class, sends simulated Driver Station
-mode changes, selects the timed taxi through the dashboard, and advances
-simulated time in robot-period increments. The test checks disabled startup,
-autonomous command start and completion, and the return to disabled. GitHub
-uploads the reports for both jobs.
+`./gradlew robotSimulationTest` runs the real robot code with WPILib's desktop
+HAL and Phoenix swerve simulation. The simulated Driver Station selects blue
+alliance, and the dashboard chooser selects the deployed **Drive Forward**
+PathPlanner auto. The test checks disabled startup, autonomous command start
+and completion, and the return to disabled.
+
+When the auto finishes, the test compares the drivetrain odometry published to
+the field dashboard with the path's final waypoint and goal heading. It requires
+position within 0.25 m and heading within 10° of the goal. GitHub uploads the
+test report with the expected pose, observed pose, and errors.
 
 Use `./gradlew simulateJava` for interactive driver practice or investigating a
-failure. The automated scenario checks mode transitions and command completion.
-Measure physical motion, steering alignment and hardware response on the chassis.
+failure. Verify physical motion, steering alignment, and hardware response on the chassis.
 
 ## Physical chassis test
 
