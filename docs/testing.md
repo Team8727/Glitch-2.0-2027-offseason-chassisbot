@@ -36,7 +36,7 @@ prove every vendor native library works on every Mac architecture.
 
 ## Everyday workflow
 
-1. Start a task branch from the shared `main` using
+1. Start a task branch from the shared `dev` using
    `<developer-name>/<change-theme>`, for example `charlie/led-timeout-tests`
    or `griffin/ci-reports`. Use the responsible member's name or GitHub handle,
    including for AI-assisted work. Use lowercase letters, numbers, and hyphens
@@ -53,9 +53,10 @@ prove every vendor native library works on every Mac architecture.
 
    ```sh
    ./gradlew build
+   ./gradlew robotSimulationTest
    ```
 
-5. Push and open a PR. Read the Actions summary and complete the PR's evidence,
+5. Push and open a PR into `dev`. Read the Actions summary and complete the PR's evidence,
    learning, and hardware-limit sections. Be able to explain an assertion and
    predict a change that would make it fail.
 
@@ -165,10 +166,8 @@ correct, or that an auto is safe to run near people.
 
 ## Repository rollout
 
-After this PR is reviewed and merged, configure a `main` ruleset requiring a PR,
-a reviewer, and **Build and behavioral tests**. Repository protection settings
-are not activated by committing this workflow. Confirm the exact check name on
-a successful PR run before selecting it.
+See [approval workflows](approval-workflows.md) for required checks on `dev`
+and `main` and the mentor sign-off for a competition promotion.
 
 Existing exercise branches must merge/rebase the updated baseline to receive
 the workflow and dependency setup. Branches using a different SystemCore

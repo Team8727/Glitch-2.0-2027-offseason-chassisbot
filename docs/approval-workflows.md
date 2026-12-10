@@ -5,8 +5,9 @@
 | `dev` | Task branches | Build and behavioral tests, headless robot simulation, one approving PR review |
 | `main` (competition) | This repo's `dev` | All dev requirements plus a mentor sign-off after the physical chassis bot test |
 
-Keep changes in task branches and integrate them through `dev`. Use the latest
-approved `dev` revision for ordinary chassis bot testing. Open a promotion PR
+Keep changes in task branches and integrate them through `dev`. For ordinary
+chassis bot testing, check out the approved `origin/dev` revision and run
+`./gradlew deploy` from the laptop connected to the chassis. Open a promotion PR
 from `dev` to `main` when the team has chosen a competition candidate.
 
 ## Development checks
@@ -33,8 +34,8 @@ Measure physical motion, steering alignment and hardware response on the chassis
    exact candidate SHA shown in the summary. For PR 12, the fetch command is
    `git fetch origin refs/pull/12/merge`. Compare `git rev-parse FETCH_HEAD`
    with the candidate SHA. Start again if the SHA changed.
-3. With Driver Station disabled, have the team deploy that candidate from the
-   laptop. Confirm the Driver Station shows the expected software and devices.
+3. With Driver Station disabled, have the team run `./gradlew deploy` for that
+   candidate from the laptop. Confirm the Driver Station shows the expected software and devices.
    Use the team's normal chassis checkout procedure, including verifying module
    response on blocks before driving in a clear test area. Exercise enable and
    disable, low-speed teleop, and the team's agreed autonomous smoke test.
@@ -54,9 +55,18 @@ Require **Build and behavioral tests** and **Headless robot simulation** on both
 protected branches, and **Competition approval** on `main`. Keep the branches
 up to date before merging and require a fresh PR approval after new commits.
 Configure the `chassisbot-test` environment with the mentors team as required
-reviewers and prevent self-review. The environment job records sign-off. The
-operator deploys separately from a local laptop.
+reviewers, prevent self-review, and disable administrator bypass. The
+environment job records sign-off. The operator deploys from a local laptop.
 
 When the competition code moves repositories, carry over the workflow files and
 configure branch protection and the environment on the new repository. Verify
 the simulator command and hardware evidence procedure against that robot.
+
+## Examples from other teams
+
+- Team 8736 runs a required PR build with WPILib simulation-backed tests
+  using a simulated Driver Station and controlled time.
+  [The Mechanisms' test guidance](https://github.com/Mechanisms-Robotics/2026BlowerBot/blob/main/AGENTS.md)
+- Team 5690 tested code in WPILib simulation and on the robot before requesting
+  review, then used a separate release branch during competition.
+  [SubZero Robotics' season recap](https://www.chiefdelphi.com/uploads/short-url/o0pW1bKemXy8XSe5SlEKcWkb2Rs.pdf#page=7)
