@@ -2,11 +2,11 @@
 
 ## Repository conventions
 
-- **Never commit or work directly on `main`.** Start a task branch named
-  `<developer-name>/<change-theme>` from the latest `main` (for example,
-  `charlie/led-timeout-tests`) and propose changes
-  through a pull request. Named exercise branches are experiments, not the
-  shared baseline; do not import their unrelated changes.
+- Start task branches from the latest `dev` using
+  `<developer-name>/<change-theme>` (for example, `charlie/led-timeout-tests`).
+  Open task PRs into `dev` and promotion PRs from `dev` into competition
+  `main`. Use pull requests for both protected branches. See
+  [approval workflows](docs/approval-workflows.md) for the gates.
 - Use the responsible member's name or GitHub handle, including when Kilo or
   another agent assists. Use lowercase letters, numbers, and hyphens within
   each part; keep the theme short and specific. Use a new branch for each task.
@@ -26,6 +26,7 @@ the same WPILib 2026 build configuration.
 
 - `./gradlew build`
 - `./gradlew :test`
+- `./gradlew robotSimulationTest`
 
 ## Tests and learning
 

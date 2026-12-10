@@ -1,0 +1,62 @@
+# Dev and competition approvals
+
+| Target | Source | Required before merge |
+| --- | --- | --- |
+| `dev` | Task branches | Build and behavioral tests, headless robot simulation, one approving PR review |
+| `main` (competition) | This repo's `dev` | All dev requirements plus a mentor sign-off after the physical chassis bot test |
+
+Keep changes in task branches and integrate them through `dev`. Use the latest
+approved `dev` revision for ordinary chassis bot testing. Open a promotion PR
+from `dev` to `main` when the team has chosen a competition candidate.
+
+## Development checks
+
+`./gradlew build` compiles the robot and runs the behavioral tests. The CI
+suite verifier checks that the expected tests ran and passed with zero skips.
+`./gradlew robotSimulationTest` runs a separate Java test process. It initializes
+WPILib's desktop HAL and the real robot class, sends simulated Driver Station
+mode changes, selects the timed taxi through the dashboard, and advances
+simulated time in robot-period increments. The test checks disabled startup,
+autonomous command start and completion, and the return to disabled. GitHub
+uploads the reports for both jobs.
+
+Use `./gradlew simulateJava` for interactive driver practice or investigating a
+failure. The automated scenario checks mode transitions and command completion.
+Measure physical motion, steering alignment and hardware response on the chassis.
+
+## Physical chassis test
+
+1. Open the promotion PR from `dev` to `main`. Wait for **Build and behavioral
+   tests** and **Headless robot simulation** to pass.
+2. Open the **Competition promotion candidate** job summary. From a laptop
+   connected to the chassis bot, fetch the PR's merge ref and check out the
+   exact candidate SHA shown in the summary. For PR 12, the fetch command is
+   `git fetch origin refs/pull/12/merge`. Compare `git rev-parse FETCH_HEAD`
+   with the candidate SHA. Start again if the SHA changed.
+3. With Driver Station disabled, have the team deploy that candidate from the
+   laptop. Confirm the Driver Station shows the expected software and devices.
+   Use the team's normal chassis checkout procedure, including verifying module
+   response on blocks before driving in a clear test area. Exercise enable and
+   disable, low-speed teleop, and the team's agreed autonomous smoke test.
+   Exercise any hardware behavior affected by the promotion.
+4. Record the candidate SHA, tester, checks performed, and results on the PR.
+   A member of `Team8727/mentors` opens the Actions run and approves the
+   `chassisbot-test` environment after reviewing passing hardware evidence.
+   If a new candidate SHA appears, repeat the physical check and sign-off.
+
+Use a merge commit for competition promotions to retain the `dev` history. Sync
+`main` back into `dev` through a PR after a promotion so the next promotion
+can meet the up-to-date branch requirement.
+
+## GitHub configuration
+
+Require **Build and behavioral tests** and **Headless robot simulation** on both
+protected branches, and **Competition approval** on `main`. Keep the branches
+up to date before merging and require a fresh PR approval after new commits.
+Configure the `chassisbot-test` environment with the mentors team as required
+reviewers and prevent self-review. The environment job records sign-off. The
+operator deploys separately from a local laptop.
+
+When the competition code moves repositories, carry over the workflow files and
+configure branch protection and the environment on the new repository. Verify
+the simulator command and hardware evidence procedure against that robot.

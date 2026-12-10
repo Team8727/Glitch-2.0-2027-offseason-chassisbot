@@ -1,0 +1,58 @@
+name: Competition approval
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  candidate:
+    name: Competition promotion candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require same-repository dev and publish the candidate SHA
+        env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: |
+          if [[ "$HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" || "$HEAD_BRANCH" != dev ]]; then
+            echo "::error::Competition promotions must come from this repository's dev branch."
+            exit 1
+          fi
+          {
+            echo '### Chassis test candidate'
+            echo
+            echo "Test merge candidate \`$GITHUB_SHA\` from \`$GITHUB_REF\`."
+            echo 'Wait for the development checks to pass before testing.'
+            echo 'Use the chassis checklist in docs/approval-workflows.md and record the SHA and results on the PR before approving.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  hardware:
+    name: Chassis bot test sign-off
+    needs: candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: chassisbot-test
+    steps:
+      - name: Record approved hardware candidate
+        run: echo "Chassis test approved for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  approval:
+    name: Competition approval
+    if: ${{ always() }}
+    needs: [candidate, hardware]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require eligible source and chassis bot approval
+        env:
+          CANDIDATE_RESULT: ${{ needs.candidate.result }}
+          HARDWARE_RESULT: ${{ needs.hardware.result }}
+        run: |
+          if [[ "$CANDIDATE_RESULT" != success || "$HARDWARE_RESULT" != success ]]; then
+            echo "::error::A valid dev promotion and a successful chassis bot sign-off are required."
+            exit 1
+          fi
