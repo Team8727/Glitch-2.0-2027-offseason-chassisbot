@@ -20,14 +20,16 @@ from `dev` to `main` when the team has chosen a competition candidate.
 suite verifier checks that the expected tests ran and passed with zero skips.
 `./gradlew robotSimulationTest` runs the real robot code with WPILib's desktop
 HAL and Phoenix swerve simulation. The simulated Driver Station selects blue
-alliance, and the dashboard chooser selects the deployed **Drive Forward**
-PathPlanner auto. The test checks disabled startup, autonomous command start
-and completion, and the return to disabled.
+alliance, and the dashboard chooser runs the deployed PathPlanner autos
+**Drive Forward** and **Circle** in sequence. Each run checks disabled startup,
+autonomous command start and completion, and the return to disabled.
 
-When the auto finishes, the test compares the drivetrain odometry published to
-the field dashboard with the path's final waypoint and goal heading. It requires
-position within 0.25 m and heading within 10° of the goal. GitHub uploads the
-test report with the expected pose, observed pose, and errors.
+Each robot cycle samples field odometry. The test requires samples to stay
+within 0.25 m of PathPlanner's sampled route and to reach every path point
+in order. This catches a shortcut even on Circle, where the start and finish
+are close together. At completion, it also requires a position within 0.25 m
+and a heading within 10° of the goal. GitHub uploads the test report with
+the checkpoint count, maximum deviation, and final pose errors.
 
 Use `./gradlew simulateJava` for interactive driver practice or investigating a
 failure. Verify physical motion, steering alignment, and hardware response on the chassis.

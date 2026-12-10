@@ -4,7 +4,9 @@ import com.pathplanner.lib.path.PathPlannerPath;
 import dev.doglog.DogLog;
 import edu.wpi.first.hal.AllianceStationID;
 import edu.wpi.first.hal.HAL;
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.Notifier;
@@ -19,11 +21,14 @@ import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.Robot;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,10 +36,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RobotSimulationTest {
     private static final double POSITION_TOLERANCE_METERS = 0.25;
     private static final double HEADING_TOLERANCE_DEGREES = 10.0;
-    private static final double AUTONOMOUS_LIMIT_SECONDS = 6.0;
+    private static final double PATH_TOLERANCE_METERS = 0.25;
 
     @Test
-    void driveForwardReachesPathPlannerGoalAndReturnsToDisabled() throws Exception {
+    void followsDriveForwardAndCircleAndReturnsToDisabled() throws Exception {
         assertTrue(HAL.initialize(500, 0), "WPILib HAL must initialize");
         assertTrue(RobotBase.isSimulation(), "The scenario must run with desktop hardware simulation");
         DriverStationSim.resetData();
@@ -46,63 +51,17 @@ class RobotSimulationTest {
         DriverStationSim.setJoystickPOVCount(0, 1);
         DriverStationSim.notifyNewData();
 
-        PathPlannerPath path = PathPlannerPath.fromPathFile("DriveForward");
-        var waypoints = path.getWaypoints();
-        Pose2d goal = new Pose2d(waypoints.get(waypoints.size() - 1).anchor(), path.getGoalEndState().rotation());
         CommandScheduler scheduler = CommandScheduler.getInstance();
-        Set<Command> initializedCommands = new HashSet<>();
         Set<Command> finishedCommands = new HashSet<>();
-        scheduler.onCommandInitialize(initializedCommands::add);
         scheduler.onCommandFinish(finishedCommands::add);
 
-        NetworkTableInstance networkTables = NetworkTableInstance.getDefault();
-        try (PacedRobot robot = new PacedRobot();
-                SendableChooserSim chooser = new SendableChooserSim("/SmartDashboard/Auto choices/");
-                var activeAuto = networkTables.getStringTopic("/SmartDashboard/Auto choices/active").subscribe("");
-                var led = networkTables.getStringTopic("/Elastic/LED/State").subscribe("")) {
+        try (PacedRobot robot = new PacedRobot()) {
             robot.robotInit();
             robot.simulationInit();
             robot.startClock();
-            robot.cycle();
-            assertEquals("DISABLED", led.get(), "Robot must report disabled at startup");
-
-            chooser.setSelected("Drive Forward");
-            assertTrue(networkTables.waitForListenerQueue(2.0),
-                    "NetworkTables must deliver the simulated chooser selection");
-            robot.cycle();
-            robot.cycle();
-            assertEquals("Drive Forward", activeAuto.get(), "The dashboard must select the deployed PathPlanner auto");
-            var autoChooser = (SendableChooser<?>) SmartDashboard.getData("Auto choices");
-            var field = (Field2d) SmartDashboard.getData("Field");
-            Command selectedAuto = (Command) autoChooser.getSelected();
-            assertNotNull(selectedAuto, "The Drive Forward auto must be available in the dashboard chooser");
-
-            DriverStationSim.setAutonomous(true);
-            DriverStationSim.setEnabled(true);
-            robot.cycle();
-            assertEquals("AUTONOMOUS", led.get(), "The simulated Driver Station must enable autonomous");
-            assertTrue(initializedCommands.contains(selectedAuto), "Autonomous must start the selected command");
-            int cycleLimit = (int) Math.ceil(AUTONOMOUS_LIMIT_SECONDS / robot.getPeriod());
-            for (int cycle = 0; cycle < cycleLimit && !finishedCommands.contains(selectedAuto); cycle++) {
-                robot.cycle();
-            }
-            assertTrue(finishedCommands.contains(selectedAuto), "Drive Forward must finish within six seconds");
-
-            Pose2d observed = field.getRobotPose();
-            double positionError = observed.getTranslation().getDistance(goal.getTranslation());
-            double headingError = Math.abs(observed.getRotation().minus(goal.getRotation()).getDegrees());
-            System.out.printf("Drive Forward goal %s, observed %s, error %.3f m and %.2f degrees%n",
-                    goal, observed, positionError, headingError);
-            assertTrue(positionError <= POSITION_TOLERANCE_METERS,
-                    () -> "Drive Forward goal " + goal + ", observed " + observed
-                            + "; position error must be at most " + POSITION_TOLERANCE_METERS + " m");
-            assertTrue(headingError <= HEADING_TOLERANCE_DEGREES,
-                    () -> "Drive Forward goal " + goal + ", observed " + observed
-                            + "; heading error must be at most " + HEADING_TOLERANCE_DEGREES + " degrees");
-
-            DriverStationSim.setEnabled(false);
-            robot.cycle();
-            assertEquals("DISABLED", led.get(), "Robot must report disabled after autonomous");
+            assertAll("PathPlanner autos",
+                    () -> runAuto(robot, finishedCommands, "Drive Forward", "DriveForward", 6.0),
+                    () -> runAuto(robot, finishedCommands, "Circle", "Circle", 12.0));
         } finally {
             DriverStationSim.resetData();
             DriverStationSim.notifyNewData();
@@ -110,6 +69,107 @@ class RobotSimulationTest {
             DogLog.setEnabled(false);
             DataLogManager.stop();
         }
+    }
+
+    private static void runAuto(PacedRobot robot, Set<Command> finishedCommands,
+            String autoName, String pathFile, double timeLimitSeconds) throws Exception {
+        PathPlannerPath path = PathPlannerPath.fromPathFile(pathFile);
+        var waypoints = path.getWaypoints();
+        Pose2d goal = new Pose2d(waypoints.get(waypoints.size() - 1).anchor(), path.getGoalEndState().rotation());
+        NetworkTableInstance networkTables = NetworkTableInstance.getDefault();
+        try (SendableChooserSim chooser = new SendableChooserSim("/SmartDashboard/Auto choices/");
+                var activeAuto = networkTables.getStringTopic("/SmartDashboard/Auto choices/active").subscribe("");
+                var led = networkTables.getStringTopic("/Elastic/LED/State").subscribe("")) {
+            robot.cycle();
+            assertEquals("DISABLED", led.get(), "Robot must report disabled before " + autoName);
+
+            chooser.setSelected(autoName);
+            assertTrue(networkTables.waitForListenerQueue(2.0),
+                    "NetworkTables must deliver the simulated chooser selection");
+            robot.cycle();
+            robot.cycle();
+            assertEquals(autoName, activeAuto.get(), "The dashboard must select the deployed PathPlanner auto");
+            var autoChooser = (SendableChooser<?>) SmartDashboard.getData("Auto choices");
+            var field = (Field2d) SmartDashboard.getData("Field");
+            Command selectedAuto = (Command) autoChooser.getSelected();
+            assertNotNull(selectedAuto, autoName + " must be available in the dashboard chooser");
+
+            List<Translation2d> samples = new ArrayList<>();
+            Pose2d observed;
+            try {
+                DriverStationSim.setAutonomous(true);
+                DriverStationSim.setEnabled(true);
+                robot.cycle();
+                assertEquals("AUTONOMOUS", led.get(), "The simulated Driver Station must enable autonomous");
+                assertTrue(CommandScheduler.getInstance().isScheduled(selectedAuto), autoName + " must start");
+                int cycleLimit = (int) Math.ceil(timeLimitSeconds / robot.getPeriod());
+                for (int cycle = 0; cycle < cycleLimit && !finishedCommands.contains(selectedAuto); cycle++) {
+                    robot.cycle();
+                    samples.add(field.getRobotPose().getTranslation());
+                }
+                assertTrue(finishedCommands.contains(selectedAuto),
+                        autoName + " must finish within " + timeLimitSeconds + " seconds");
+                observed = field.getRobotPose();
+            } finally {
+                DriverStationSim.setEnabled(false);
+                robot.cycle();
+                assertEquals("DISABLED", led.get(), "Robot must report disabled after " + autoName);
+            }
+            double positionError = observed.getTranslation().getDistance(goal.getTranslation());
+            double headingError = Math.abs(observed.getRotation().minus(goal.getRotation()).getDegrees());
+            System.out.printf("%s goal %s, observed %s, error %.3f m and %.2f degrees%n",
+                    autoName, goal, observed, positionError, headingError);
+            assertAll(autoName,
+                    () -> checkRoute(autoName, path, samples),
+                    () -> assertTrue(positionError <= POSITION_TOLERANCE_METERS,
+                            () -> autoName + " goal " + goal + ", observed " + observed
+                                    + "; position error must be at most " + POSITION_TOLERANCE_METERS + " m"),
+                    () -> assertTrue(headingError <= HEADING_TOLERANCE_DEGREES,
+                            () -> autoName + " goal " + goal + ", observed " + observed
+                                    + "; heading error must be at most " + HEADING_TOLERANCE_DEGREES + " degrees"));
+        }
+    }
+
+    private static void checkRoute(String autoName, PathPlannerPath path, List<Translation2d> samples) {
+        List<Translation2d> checkpoints = path.getPathPoses().stream().map(Pose2d::getTranslation).toList();
+        assertTrue(checkpoints.size() > 2, autoName + " must contain intermediate path points");
+        assertTrue(!samples.isEmpty(), autoName + " must record odometry during the path");
+        int nextCheckpoint = 0;
+        double maxDeviation = 0.0;
+        Translation2d worstSample = samples.get(0);
+        for (Translation2d sample : samples) {
+            // Require coverage in route order, even where the start and finish are close.
+            while (nextCheckpoint < checkpoints.size()
+                    && sample.getDistance(checkpoints.get(nextCheckpoint)) <= PATH_TOLERANCE_METERS) {
+                nextCheckpoint++;
+            }
+            double deviation = distanceToRoute(sample, checkpoints);
+            if (deviation > maxDeviation) {
+                maxDeviation = deviation;
+                worstSample = sample;
+            }
+        }
+        System.out.printf("%s visited %d/%d ordered path points; maximum deviation %.3f m at %s%n",
+                autoName, nextCheckpoint, checkpoints.size(), maxDeviation, worstSample);
+        assertEquals(checkpoints.size(), nextCheckpoint, autoName + " must visit every path point in order"
+                + (nextCheckpoint < checkpoints.size() ? "; first missed point " + checkpoints.get(nextCheckpoint) : ""));
+        assertTrue(maxDeviation <= PATH_TOLERANCE_METERS, autoName + " must stay within " + PATH_TOLERANCE_METERS
+                + " m of the path; maximum deviation was " + maxDeviation + " m at " + worstSample);
+    }
+
+    private static double distanceToRoute(Translation2d sample, List<Translation2d> points) {
+        double nearest = sample.getDistance(points.get(0));
+        for (int index = 1; index < points.size(); index++) {
+            Translation2d start = points.get(index - 1);
+            Translation2d end = points.get(index);
+            Translation2d segment = end.minus(start);
+            double lengthSquared = segment.getSquaredNorm();
+            if (lengthSquared > 0.0) {
+                double fraction = MathUtil.clamp(sample.minus(start).dot(segment) / lengthSquared, 0.0, 1.0);
+                nearest = Math.min(nearest, sample.getDistance(start.interpolate(end, fraction)));
+            }
+        }
+        return nearest;
     }
 
     private static final class PacedRobot extends Robot {
