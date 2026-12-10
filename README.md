@@ -1,15 +1,13 @@
 # Glitch 2.0 — 2027 offseason chassisbot
 
-`main` is the shared baseline. Named exercise branches explore alternatives and
-are not automatically part of this robot.
+`dev` integrates changes for the chassis bot. `main` is the competition branch.
+See [approval workflows](docs/approval-workflows.md) for the PR gates, the
+headless simulation, and the physical chassis test.
 
-This branch proposes integrating the `Beako-RIO` 2027 chassis exercise — CTRE
-swerve, PhotonVision fusion, PathPlanner autos, DogLog telemetry, and a CANdle
-status strip — into the shared baseline. It keeps main's workflow and existing
-LED implementation and tests, while removing GlitchLib. Read
-[the integration notes](docs/beako-integration.md) before enabling the robot:
-several measurements are still unset and the LED device configuration must be
-confirmed on hardware.
+The chassis code integrates the `Beako-RIO` exercise with CTRE swerve,
+PhotonVision fusion, PathPlanner autos, DogLog telemetry, and a CANdle status
+strip. Read [the integration notes](docs/beako-integration.md) for measurements
+and device configuration to confirm on hardware.
 
 ## Build and test
 
@@ -19,11 +17,11 @@ not required for CI. The first build needs internet access.
 
 ```sh
 ./gradlew build
+./gradlew robotSimulationTest
 ```
 
-Windows uses `gradlew.bat`. GitHub Actions runs the same build on pushes to all
-branches that contain the workflow, pull requests, merge groups, and manual runs.
-CI never deploys code to the robot.
+Windows uses `gradlew.bat`. GitHub Actions builds, tests, and simulates PRs into
+`dev` and `main`. Deployments to the chassis bot are made locally by the team.
 
 GlitchLib is no longer used by this repository. The drivetrain and vision code
 sits behind IO interfaces so logic can be tested without hardware; read
