@@ -79,11 +79,32 @@ dependencies {
 }
 
 test {
+    exclude 'frc/robot/simulation/**'
     useJUnitPlatform()
     systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
     testLogging {
         events 'failed', 'skipped'
         exceptionFormat 'full'
+    }
+}
+
+def robotSimulationTest = tasks.register('robotSimulationTest', Test) {
+    description = 'Runs the headless WPILib robot simulation scenarios.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'frc.robot.simulation.*'
+    }
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        exceptionFormat 'full'
+    }
+    afterSuite { suite, result ->
+        if (suite.parent == null && (result.testCount == 0 || result.skippedTestCount > 0)) {
+            throw new GradleException('The robot simulation must execute its scenarios without skips.')
+        }
     }
 }
 
@@ -125,6 +146,7 @@ jar {
 deployArtifact.jarTask = jar
 wpi.java.configureExecutableTasks(jar)
 wpi.java.configureTestTasks(test)
+wpi.java.configureTestTasks(robotSimulationTest.get())
 
 // Configure string concat to always inline compile
 tasks.withType(JavaCompile) {
