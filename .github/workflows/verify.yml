@@ -77,7 +77,7 @@ jobs:
         run: ./gradlew robotSimulationTest --no-daemon --console=plain
       - name: Plot the planned and simulated routes
         if: ${{ !cancelled() }}
-        run: python3 tools/plot_simulation_paths.py build/robot-simulation-traces
+        run: python3 tools/plot_simulation_paths.py build/robot-simulation-traces --summary "$GITHUB_STEP_SUMMARY"
       - name: Upload PathPlanner plots and traces
         id: path-plots
         if: ${{ !cancelled() && hashFiles('build/robot-simulation-traces/path-comparison.svg') != '' }}
@@ -92,11 +92,7 @@ jobs:
         env:
           PLOT_URL: ${{ steps.path-plots.outputs.artifact-url }}
         run: |
-          {
-            echo '### PathPlanner route comparison'
-            echo
-            printf '[Download the plots and coordinate traces](%s) and open `path-comparison.svg`.\n' "$PLOT_URL"
-          } >> "$GITHUB_STEP_SUMMARY"
+          printf '[Download the detailed SVG and raw coordinate traces](%s).\n' "$PLOT_URL" >> "$GITHUB_STEP_SUMMARY"
       - name: Keep simulation reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

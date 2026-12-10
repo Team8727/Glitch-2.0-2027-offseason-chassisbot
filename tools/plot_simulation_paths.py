@@ -11,6 +11,70 @@ PLOT_HEIGHT = 294
 PLOT_TOP = 115
 
 
+def mark_route(cells, points, mask):
+    if not points:
+        return
+    first_x, first_y = points[0]
+    cells[first_y][first_x] |= mask
+    for (start_x, start_y), (end_x, end_y) in zip(points, points[1:]):
+        dx, dy = end_x - start_x, end_y - start_y
+        steps = max(abs(dx), abs(dy))
+        for step in range(1, steps + 1):
+            x = start_x + round(dx * step / steps)
+            y = start_y + round(dy * step / steps)
+            cells[y][x] |= mask
+
+
+def summary_panel(planned, driven, center_x, center_y, scale):
+    cols, rows = 61, 18
+    half_x, half_y = PLOT_WIDTH / (2 * scale), PLOT_HEIGHT / (2 * scale)
+    min_x, max_x = center_x - half_x, center_x + half_x
+    min_y, max_y = center_y - half_y, center_y + half_y
+
+    def column(x):
+        return round((x - min_x) / (max_x - min_x) * (cols - 1))
+
+    def row(y):
+        return round((max_y - y) / (max_y - min_y) * (rows - 1))
+
+    cells = [[0] * cols for _ in range(rows)]
+    mark_route(cells, [(column(x), row(y)) for x, y in planned], 1)
+    mark_route(cells, [(column(x), row(y)) for x, y in driven], 2)
+    y_labels = {row(tick): f"{tick:g}" for tick in ticks(min_y, max_y)}
+    x_labels = [" "] * (cols + 2)
+    for tick in ticks(min_x, max_x):
+        label = f"{tick:g}"
+        offset = max(0, min(column(tick) + 1 - len(label) // 2, len(x_labels) - len(label)))
+        x_labels[offset:offset + len(label)] = label
+    symbols = " .o#"
+    lines = ["```text", "Field Y (m)", "       +" + "-" * cols + "+"]
+    for index, cells_in_row in enumerate(cells):
+        trace = "".join(symbols[cell] for cell in cells_in_row)
+        lines.append(f"{y_labels.get(index, ''):>6} |{trace}|")
+    lines.extend(["       +" + "-" * cols + "+",
+                  "       " + "".join(x_labels).rstrip(),
+                  "        Field X (m)", "```"])
+    return "\n".join(lines)
+
+
+def write_summary(summary_file, traces, center_x, center_y, scale):
+    lines = [
+        "### PathPlanner route comparison",
+        "",
+        "`.` Planned · `o` Simulated odometry · `#` Both in the same plot cell",
+        "",
+        "The plots share a field scale. Use the simulation test report for measured errors.",
+    ]
+    for title, (planned, driven) in traces.items():
+        lines.extend(["", f"#### {title}", ""])
+        if planned or driven:
+            lines.append(summary_panel(planned, driven, center_x, center_y, scale))
+        if not driven:
+            lines.append("\nNo simulated odometry recorded.")
+    with summary_file.open("a", encoding="utf-8") as summary:
+        summary.write("\n".join(lines) + "\n")
+
+
 def read_trace(path):
     planned, driven = [], []
     traces = {"planned": planned, "driven": driven}
@@ -82,6 +146,7 @@ def plot_panel(title, planned, driven, left, center_x, center_y, scale):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace_dir", type=Path)
+    parser.add_argument("--summary", type=Path, help="append inline route plots to a GitHub Actions job summary")
     args = parser.parse_args()
     traces = {}
     for filename, title in AUTOS.items():
@@ -127,6 +192,8 @@ def main():
 </svg>
 ''', encoding="utf-8")
     print(f"Wrote {output}")
+    if args.summary:
+        write_summary(args.summary, traces, center_x, center_y, scale)
 
 
 if __name__ == "__main__":

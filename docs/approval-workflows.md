@@ -31,11 +31,11 @@ are close together. At completion, it also requires a position within 0.25 m
 and a heading within 10° of the goal. GitHub uploads the test report with
 the checkpoint count, maximum deviation, and final pose errors.
 
-In the Actions run summary, download **PathPlanner route comparison** and
-open `path-comparison.svg` to overlay the planned and driven routes on the
-same coordinate scale. The archive includes the raw coordinates for each
-auto. Locally, run `python3 tools/plot_simulation_paths.py build/robot-simulation-traces`
-after the simulation to generate the same plot.
+The Actions run summary shows both route plots inline on the same field scale.
+Each plot marks where the planned and driven routes overlap. Download the
+detailed SVG and raw coordinate traces from the same summary for a closer look.
+Locally, run `python3 tools/plot_simulation_paths.py build/robot-simulation-traces`
+after the simulation to generate the SVG.
 
 Use `./gradlew simulateJava` for interactive driver practice or investigating a
 failure. Verify physical motion, steering alignment, and hardware response on the chassis.
