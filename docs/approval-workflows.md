@@ -5,6 +5,10 @@
 | `dev` | Task branches | Build and behavioral tests, headless robot simulation, one approving PR review |
 | `main` (competition) | This repo's `dev` | All dev requirements plus a mentor sign-off after the physical chassis bot test |
 
+Student software lead `@jax8158` is the primary code reviewer for both branches.
+GitHub requests Jax's review through `CODEOWNERS`. Another reviewer with write
+access can approve PRs when Jax is the author or unavailable.
+
 Keep changes in task branches and integrate them through `dev`. For ordinary
 chassis bot testing, check out the approved `origin/dev` revision and run
 `./gradlew deploy` from the laptop connected to the chassis. Open a promotion PR
