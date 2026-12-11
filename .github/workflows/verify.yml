@@ -64,6 +64,8 @@ jobs:
     name: Headless robot simulation
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      plot-artifact: ${{ steps.path-plots.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -77,7 +79,7 @@ jobs:
         run: ./gradlew robotSimulationTest --no-daemon --console=plain
       - name: Plot the planned and simulated routes
         if: ${{ !cancelled() }}
-        run: python3 tools/plot_simulation_paths.py build/robot-simulation-traces --summary "$GITHUB_STEP_SUMMARY"
+        run: python3 tools/plot_simulation_paths.py build/robot-simulation-traces
       - name: Upload PathPlanner plots and traces
         id: path-plots
         if: ${{ !cancelled() && hashFiles('build/robot-simulation-traces/path-comparison.svg') != '' }}
@@ -103,3 +105,85 @@ jobs:
             build/test-results/robotSimulationTest/
           if-no-files-found: warn
           retention-days: 14
+
+  plot-preview:
+    name: PathPlanner route comparison
+    needs: simulation
+    if: >-
+      ${{ !cancelled() && needs.simulation.outputs.plot-artifact != '' &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Get the generated chart
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pathplanner-path-plots
+          path: plot
+      - name: Publish and embed the chart
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          plot_path="runs/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT/path-comparison.svg"
+          request="$RUNNER_TEMP/preview-request.json"
+
+          # Publish only the generated static chart. This job never checks out PR code.
+          python3 - "$request" <<'PY'
+          import base64
+          import json
+          import os
+          import re
+          import sys
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          svg = Path("plot/path-comparison.svg")
+          if svg.is_symlink() or not svg.is_file() or svg.stat().st_size > 200_000:
+              raise SystemExit("Expected a regular PathPlanner chart under 200 KB")
+          content = svg.read_bytes()
+          if re.search(rb'<!|<\?', content):
+              raise SystemExit("Unexpected SVG declarations")
+          namespace = "{http://www.w3.org/2000/svg}"
+          tags = {namespace + tag for tag in
+                  ("svg", "title", "desc", "style", "rect", "text", "path", "circle", "polyline")}
+          attrs = {"width", "height", "viewBox", "role", "aria-labelledby", "id", "class", "fill",
+                   "x", "y", "d", "cx", "cy", "r", "points", "text-anchor", "transform"}
+          reference = re.compile(r'\burl\s*\(|@|\\', re.IGNORECASE)
+          root = ElementTree.fromstring(content)
+          if root.tag != namespace + "svg" or any(
+              element.tag not in tags or element.attrib.keys() - attrs
+              or any(reference.search(value) for value in element.attrib.values())
+              or (element.tag == namespace + "style" and reference.search(element.text or ""))
+              for element in root.iter()
+          ):
+              raise SystemExit("Unexpected SVG elements, attributes, or references")
+          Path(sys.argv[1]).write_text(json.dumps({
+              "branch": "simulation-plots",
+              "message": f"Publish PathPlanner plot for run {os.environ['GITHUB_RUN_ID']}",
+              "content": base64.b64encode(content).decode("ascii"),
+          }), encoding="utf-8")
+          PY
+
+          endpoint="repos/$GITHUB_REPOSITORY/contents/$plot_path"
+          published_sha=
+          for delay in 0 1 2 4; do
+            sleep "$delay"
+            if published_sha=$(gh api --method PUT "$endpoint" --input "$request" --jq '.commit.sha'); then
+              break
+            fi
+          done
+          if [[ ! "$published_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not publish the inline PathPlanner plot."
+            exit 1
+          fi
+
+          {
+            echo '### Planned paths and simulated odometry'
+            echo
+            printf '![Planned and simulated field routes for Drive Forward and Circle](https://raw.githubusercontent.com/%s/%s/%s)\n' \
+              "$GITHUB_REPOSITORY" "$published_sha" "$plot_path"
+          } >> "$GITHUB_STEP_SUMMARY"

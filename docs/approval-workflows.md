@@ -31,9 +31,10 @@ are close together. At completion, it also requires a position within 0.25 m
 and a heading within 10° of the goal. GitHub uploads the test report with
 the checkpoint count, maximum deviation, and final pose errors.
 
-The Actions run summary shows both route plots inline on the same field scale.
-Each plot marks where the planned and driven routes overlap. Download the
-detailed SVG and raw coordinate traces from the same summary for a closer look.
+For PRs from this public repository, the Actions run summary shows both color
+plots inline on the same field scale. A separate job publishes the chart to the
+public `simulation-plots` branch and links to the exact published commit.
+Download the SVG and raw coordinate traces from the simulation job summary.
 Locally, run `python3 tools/plot_simulation_paths.py build/robot-simulation-traces`
 after the simulation to generate the SVG.
 
@@ -75,7 +76,9 @@ environment job records sign-off. The operator deploys from a local laptop.
 
 When the competition code moves repositories, carry over the workflow files and
 configure branch protection and the environment on the new repository. Verify
-the simulator command and hardware evidence procedure against that robot.
+the simulator command and hardware evidence procedure against that robot. For
+inline charts in a public repository, initialize a `simulation-plots` branch
+that GitHub Actions can write to.
 
 ## Examples from other teams
 
