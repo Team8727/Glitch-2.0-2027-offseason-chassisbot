@@ -18,16 +18,28 @@ from `dev` to `main` when the team has chosen a competition candidate.
 
 `./gradlew build` compiles the robot and runs the behavioral tests. The CI
 suite verifier checks that the expected tests ran and passed with zero skips.
-`./gradlew robotSimulationTest` runs a separate Java test process. It initializes
-WPILib's desktop HAL and the real robot class, sends simulated Driver Station
-mode changes, selects the timed taxi through the dashboard, and advances
-simulated time in robot-period increments. The test checks disabled startup,
-autonomous command start and completion, and the return to disabled. GitHub
-uploads the reports for both jobs.
+`./gradlew robotSimulationTest` runs the real robot code with WPILib's desktop
+HAL and Phoenix swerve simulation. The simulated Driver Station selects blue
+alliance, and the dashboard chooser runs the deployed PathPlanner autos
+**Drive Forward** and **Circle** in sequence. Each run checks disabled startup,
+autonomous command start and completion, and the return to disabled.
+
+Each robot cycle samples field odometry. The test requires samples to stay
+within 0.25 m of PathPlanner's sampled route and to reach every path point
+in order. This catches a shortcut even on Circle, where the start and finish
+are close together. At completion, it also requires a position within 0.25 m
+and a heading within 10° of the goal. GitHub uploads the test report with
+the checkpoint count, maximum deviation, and final pose errors.
+
+For PRs from this public repository, the Actions run summary shows both color
+plots inline on the same field scale. A separate job publishes the chart to the
+public `simulation-plots` branch and links to the exact published commit.
+Download the SVG and raw coordinate traces from the simulation job summary.
+Locally, run `python3 tools/plot_simulation_paths.py build/robot-simulation-traces`
+after the simulation to generate the SVG.
 
 Use `./gradlew simulateJava` for interactive driver practice or investigating a
-failure. The automated scenario checks mode transitions and command completion.
-Measure physical motion, steering alignment and hardware response on the chassis.
+failure. Verify physical motion, steering alignment, and hardware response on the chassis.
 
 ## Physical chassis test
 
@@ -64,7 +76,9 @@ environment job records sign-off. The operator deploys from a local laptop.
 
 When the competition code moves repositories, carry over the workflow files and
 configure branch protection and the environment on the new repository. Verify
-the simulator command and hardware evidence procedure against that robot.
+the simulator command and hardware evidence procedure against that robot. For
+inline charts in a public repository, initialize a `simulation-plots` branch
+that GitHub Actions can write to.
 
 ## Examples from other teams
 

@@ -88,11 +88,17 @@ test {
     }
 }
 
+def robotSimulationTraceDir = layout.buildDirectory.dir('robot-simulation-traces')
 def robotSimulationTest = tasks.register('robotSimulationTest', Test) {
     description = 'Runs the headless WPILib robot simulation scenarios.'
     group = 'verification'
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
+    systemProperty 'robotSimulationTraceDir', robotSimulationTraceDir.get().asFile.absolutePath
+    outputs.dir(robotSimulationTraceDir)
+    doFirst {
+        delete robotSimulationTraceDir
+    }
     useJUnitPlatform()
     filter {
         includeTestsMatching 'frc.robot.simulation.*'
