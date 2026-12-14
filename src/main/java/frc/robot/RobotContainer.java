@@ -1,5 +1,7 @@
 package frc.robot;
 
+import com.ctre.phoenix6.CANBus;
+import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import edu.wpi.first.wpilibj.DriverStation;
@@ -13,6 +15,9 @@ import frc.robot.Commands.SteerOffsetCalibration;
 import frc.robot.Drivetrain.CTRESwerveDrivetrain;
 import frc.robot.Drivetrain.DrivetrainTelemetry;
 import frc.robot.Drivetrain.TunerConstants;
+import frc.robot.Power.DogLogTelemetryLog;
+import frc.robot.Power.HealthTelemetry;
+import frc.robot.Power.PowerTelemetry;
 import frc.robot.Subsystems.StatusLEDs;
 import frc.robot.Vision.Vision;
 
@@ -29,6 +34,8 @@ public class RobotContainer {
     private final Autos autos = new Autos(drivetrain);
     private final CommandXboxController controller = new CommandXboxController(0);
     private final DrivetrainTelemetry telemetry;
+    private final PowerTelemetry powerTelemetry;
+    private final HealthTelemetry healthTelemetry;
 
     private final SwerveRequest.FieldCentric fieldCentric = new SwerveRequest.FieldCentric()
             .withDeadband(MAX_SPEED * 0.1)
@@ -49,10 +56,76 @@ public class RobotContainer {
     public RobotContainer() {
         drivetrain.setVision(vision);
         telemetry = new DrivetrainTelemetry(drivetrain);
+        DogLogTelemetryLog telemetryLog = new DogLogTelemetryLog();
+        powerTelemetry = PowerTelemetry.createDefault(telemetryLog);
+        healthTelemetry = new HealthTelemetry(telemetryLog);
+        registerPowerAndHealthDevices();
 
         configureBindings();
         SmartDashboard.putData(
                 "Calibrate Steer Offsets", SteerOffsetCalibration.create(drivetrain));
+    }
+
+    /**
+     * Wires every swerve device into power/health logging.
+     *
+     * <p>Module order is the TunerConstants creation order (FL, FR, BL, BR).
+     * Vendor reads stay here in the adapter; {@code PowerTelemetry} and
+     * {@code HealthTelemetry} only see suppliers and numbers. Readings come
+     * from cached Phoenix signals, so this adds no extra CAN traffic in the
+     * loop (the CANivore status read is throttled inside HealthTelemetry).
+     */
+    private void registerPowerAndHealthDevices() {
+        String[] moduleNames = {"FL", "FR", "BL", "BR"};
+        for (int i = 0; i < moduleNames.length; i++) {
+            var module = drivetrain.getModule(i);
+            String name = moduleNames[i];
+            TalonFX drive = module.getDriveMotor();
+            TalonFX steer = module.getSteerMotor();
+            powerTelemetry.registerMotor(
+                    "Drivetrain", name + "Drive", () -> drive.getSupplyCurrent().getValueAsDouble());
+            powerTelemetry.registerMotor(
+                    "Drivetrain", name + "Steer", () -> steer.getSupplyCurrent().getValueAsDouble());
+            healthTelemetry.registerDevice(
+                    name + "Drive",
+                    () ->
+                            new HealthTelemetry.DeviceReading(
+                                    drive.isConnected(),
+                                    drive.getStickyFaultField().getValue().longValue()));
+            healthTelemetry.registerDevice(
+                    name + "Steer",
+                    () ->
+                            new HealthTelemetry.DeviceReading(
+                                    steer.isConnected(),
+                                    steer.getStickyFaultField().getValue().longValue()));
+            healthTelemetry.registerDevice(
+                    name + "ENC",
+                    () ->
+                            new HealthTelemetry.DeviceReading(
+                                    module.getEncoder().isConnected(),
+                                    module.getEncoder()
+                                            .getStickyFaultField()
+                                            .getValue()
+                                            .longValue()));
+        }
+        healthTelemetry.registerDevice(
+                "Pigeon",
+                () ->
+                        new HealthTelemetry.DeviceReading(
+                                drivetrain.getPigeon2().isConnected(),
+                                drivetrain.getPigeon2().getStickyFaultField().getValue().longValue()));
+        CANBus canBus = new CANBus(CanIds.CANIVORE_BUS);
+        healthTelemetry.registerCanBus(
+                CanIds.CANIVORE_BUS,
+                () -> {
+                    CANBus.CANBusStatus status = canBus.getStatus();
+                    return new HealthTelemetry.CanReading(
+                            status.BusUtilization,
+                            status.TxFullCount,
+                            status.BusOffCount,
+                            status.REC,
+                            status.TEC);
+                });
     }
 
     private void configureBindings() {
@@ -107,6 +180,8 @@ public class RobotContainer {
 
     public void updateTelemetry(double loopTimeMs) {
         updateLEDs();
+        powerTelemetry.periodic();
+        healthTelemetry.periodic();
         telemetry.publishHealth(
                 edu.wpi.first.wpilibj.RobotController.getBatteryVoltage(),
                 loopTimeMs,

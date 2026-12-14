@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 BASELINE = {
     "frc.robot.Subsystems.LEDSubsystemTest": 11,
     "frc.robot.Subsystems.PhoenixLedOutputTest": 3,
+    "frc.robot.Power.PowerTelemetryTest": 5,
+    "frc.robot.Power.HealthTelemetryTest": 4,
 }
 
 EXERCISE = {
