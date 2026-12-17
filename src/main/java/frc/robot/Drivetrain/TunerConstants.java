@@ -121,8 +121,7 @@ public class TunerConstants {
     private static final int kFrontLeftDriveMotorId = CanIds.FRONT_LEFT_DRIVE;
     private static final int kFrontLeftSteerMotorId = CanIds.FRONT_LEFT_STEER;
     private static final int kFrontLeftEncoderId = CanIds.FRONT_LEFT_ENCODER;
-    /** TODO: calibrate with SteerOffsetCalibration. */
-    public static final Angle kFrontLeftEncoderOffset = Rotations.of(0.0);
+    public static final Angle kFrontLeftEncoderOffset = Rotations.of(-0.41552734375);
     private static final boolean kFrontLeftSteerMotorInverted = false;
     private static final boolean kFrontLeftEncoderInverted = false;
 
@@ -133,8 +132,7 @@ public class TunerConstants {
     private static final int kFrontRightDriveMotorId = CanIds.FRONT_RIGHT_DRIVE;
     private static final int kFrontRightSteerMotorId = CanIds.FRONT_RIGHT_STEER;
     private static final int kFrontRightEncoderId = CanIds.FRONT_RIGHT_ENCODER;
-    /** TODO: calibrate with SteerOffsetCalibration. */
-    public static final Angle kFrontRightEncoderOffset = Rotations.of(0.0);
+    public static final Angle kFrontRightEncoderOffset = Rotations.of(0.080322265625);
     private static final boolean kFrontRightSteerMotorInverted = false;
     private static final boolean kFrontRightEncoderInverted = false;
 
@@ -145,8 +143,7 @@ public class TunerConstants {
     private static final int kBackLeftDriveMotorId = CanIds.BACK_LEFT_DRIVE;
     private static final int kBackLeftSteerMotorId = CanIds.BACK_LEFT_STEER;
     private static final int kBackLeftEncoderId = CanIds.BACK_LEFT_ENCODER;
-    /** TODO: calibrate with SteerOffsetCalibration. */
-    public static final Angle kBackLeftEncoderOffset = Rotations.of(0.0);
+    public static final Angle kBackLeftEncoderOffset = Rotations.of(0.1591796875);
     private static final boolean kBackLeftSteerMotorInverted = false;
     private static final boolean kBackLeftEncoderInverted = false;
 
@@ -157,8 +154,7 @@ public class TunerConstants {
     private static final int kBackRightDriveMotorId = CanIds.BACK_RIGHT_DRIVE;
     private static final int kBackRightSteerMotorId = CanIds.BACK_RIGHT_STEER;
     private static final int kBackRightEncoderId = CanIds.BACK_RIGHT_ENCODER;
-    /** TODO: calibrate with SteerOffsetCalibration. */
-    public static final Angle kBackRightEncoderOffset = Rotations.of(0.0);
+    public static final Angle kBackRightEncoderOffset = Rotations.of(-0.41455078125);
     private static final boolean kBackRightSteerMotorInverted = false;
     private static final boolean kBackRightEncoderInverted = false;
 
