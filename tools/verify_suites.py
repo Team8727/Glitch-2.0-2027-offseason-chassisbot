@@ -18,7 +18,7 @@ EXERCISE = {
     "frc.robot.Subsystems.StatusLEDsTest": 5,
     "frc.robot.Vision.VisionMeasurementFilterTest": 6,
     "frc.robot.Vision.VisionTest": 14,
-    "frc.robot.Drivetrain.TunerConstantsTest": 3,
+    "frc.robot.Drivetrain.TunerConstantsTest": 4,
     "frc.robot.Drivetrain.DrivetrainInputsTest": 7,
     "frc.robot.Autos.PathPlannerFilesTest": 3,
 }

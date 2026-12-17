@@ -26,8 +26,8 @@ import static edu.wpi.first.units.Units.*;
  * SDS MK5n swerve constants.
  *
  * <p>Drive ratio 7.03125 (7.03:1), steer ratio 287:11 (26.0909:1), 4 in wheel.
- * CAN IDs, module positions, and encoder offsets default to the 2026 robot and
- * must be verified against the 2027 chassis before driving on carpet.
+ * Encoder offsets come from the first Phoenix Tuner X export for the 2027
+ * chassis. Verify wheel alignment on the robot before driving on carpet.
  */
 public class TunerConstants {
     private static final Slot0Configs steerGains = new Slot0Configs()
@@ -85,7 +85,7 @@ public class TunerConstants {
     private static final int kPigeonId = CanIds.PIGEON;
 
     private static final MomentOfInertia kSteerInertia = KilogramSquareMeters.of(0.01);
-    private static final MomentOfInertia kDriveInertia = KilogramSquareMeters.of(0.01);
+    private static final MomentOfInertia kDriveInertia = KilogramSquareMeters.of(0.035);
     private static final Voltage kSteerFrictionVoltage = Volts.of(0.2);
     private static final Voltage kDriveFrictionVoltage = Volts.of(0.2);
 
