@@ -24,6 +24,7 @@ public final class SteerOffsetCalibration {
 
     public static Command create(CTRESwerveDrivetrain drivetrain) {
         return Commands.runOnce(() -> readAndLog(drivetrain), drivetrain)
+                .ignoringDisable(true)
                 .withName("CalibrateSteerOffsets");
     }
 
