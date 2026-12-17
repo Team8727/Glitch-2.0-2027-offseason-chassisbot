@@ -91,3 +91,11 @@ recalibration is needed.
 - [ ] Confirm both cameras publish and the transforms are measured.
 - [ ] Run `./gradlew build` and `./gradlew simulateJava`.
 - [ ] Put the robot on blocks before enabling.
+
+## Power & health logging
+
+- Per-loop power/health samples are written to the match WPILog for the
+  Biocore-logs post-match pipeline. Key contract, rates, and the no-PDH
+  note: [Power & health logging](power-health-logging.md).
+- This chassisbot has no PDH; battery totals are motor-current sums and are
+  flagged motor-only downstream.
