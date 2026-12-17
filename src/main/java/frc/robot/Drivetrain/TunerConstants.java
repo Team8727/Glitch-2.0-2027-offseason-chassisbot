@@ -26,8 +26,8 @@ import static edu.wpi.first.units.Units.*;
  * SDS MK5n swerve constants.
  *
  * <p>Drive ratio 7.03125 (7.03:1), steer ratio 287:11 (26.0909:1), 4 in wheel.
- * CAN IDs, module positions, and encoder offsets default to the 2026 robot and
- * must be verified against the 2027 chassis before driving on carpet.
+ * Encoder offsets come from the first Phoenix Tuner X export for the 2027
+ * chassis. Verify wheel alignment on the robot before driving on carpet.
  */
 public class TunerConstants {
     private static final Slot0Configs steerGains = new Slot0Configs()
@@ -85,7 +85,7 @@ public class TunerConstants {
     private static final int kPigeonId = CanIds.PIGEON;
 
     private static final MomentOfInertia kSteerInertia = KilogramSquareMeters.of(0.01);
-    private static final MomentOfInertia kDriveInertia = KilogramSquareMeters.of(0.01);
+    private static final MomentOfInertia kDriveInertia = KilogramSquareMeters.of(0.035);
     private static final Voltage kSteerFrictionVoltage = Volts.of(0.2);
     private static final Voltage kDriveFrictionVoltage = Volts.of(0.2);
 
@@ -121,8 +121,7 @@ public class TunerConstants {
     private static final int kFrontLeftDriveMotorId = CanIds.FRONT_LEFT_DRIVE;
     private static final int kFrontLeftSteerMotorId = CanIds.FRONT_LEFT_STEER;
     private static final int kFrontLeftEncoderId = CanIds.FRONT_LEFT_ENCODER;
-    /** TODO: calibrate with SteerOffsetCalibration. */
-    public static final Angle kFrontLeftEncoderOffset = Rotations.of(0.0);
+    public static final Angle kFrontLeftEncoderOffset = Rotations.of(-0.41552734375);
     private static final boolean kFrontLeftSteerMotorInverted = false;
     private static final boolean kFrontLeftEncoderInverted = false;
 
@@ -133,8 +132,7 @@ public class TunerConstants {
     private static final int kFrontRightDriveMotorId = CanIds.FRONT_RIGHT_DRIVE;
     private static final int kFrontRightSteerMotorId = CanIds.FRONT_RIGHT_STEER;
     private static final int kFrontRightEncoderId = CanIds.FRONT_RIGHT_ENCODER;
-    /** TODO: calibrate with SteerOffsetCalibration. */
-    public static final Angle kFrontRightEncoderOffset = Rotations.of(0.0);
+    public static final Angle kFrontRightEncoderOffset = Rotations.of(0.080322265625);
     private static final boolean kFrontRightSteerMotorInverted = false;
     private static final boolean kFrontRightEncoderInverted = false;
 
@@ -145,8 +143,7 @@ public class TunerConstants {
     private static final int kBackLeftDriveMotorId = CanIds.BACK_LEFT_DRIVE;
     private static final int kBackLeftSteerMotorId = CanIds.BACK_LEFT_STEER;
     private static final int kBackLeftEncoderId = CanIds.BACK_LEFT_ENCODER;
-    /** TODO: calibrate with SteerOffsetCalibration. */
-    public static final Angle kBackLeftEncoderOffset = Rotations.of(0.0);
+    public static final Angle kBackLeftEncoderOffset = Rotations.of(0.1591796875);
     private static final boolean kBackLeftSteerMotorInverted = false;
     private static final boolean kBackLeftEncoderInverted = false;
 
@@ -157,8 +154,7 @@ public class TunerConstants {
     private static final int kBackRightDriveMotorId = CanIds.BACK_RIGHT_DRIVE;
     private static final int kBackRightSteerMotorId = CanIds.BACK_RIGHT_STEER;
     private static final int kBackRightEncoderId = CanIds.BACK_RIGHT_ENCODER;
-    /** TODO: calibrate with SteerOffsetCalibration. */
-    public static final Angle kBackRightEncoderOffset = Rotations.of(0.0);
+    public static final Angle kBackRightEncoderOffset = Rotations.of(-0.41455078125);
     private static final boolean kBackRightSteerMotorInverted = false;
     private static final boolean kBackRightEncoderInverted = false;
 

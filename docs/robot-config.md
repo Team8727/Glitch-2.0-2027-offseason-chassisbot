@@ -42,17 +42,18 @@ the roboRIO native CAN bus; re-test the strip after any bus change.
 
 ## Encoder offsets
 
-All four offset constants are `TODO` in `TunerConstants`:
+`TunerConstants` uses these offsets from the first Phoenix Tuner X export.
 
-```text
-kFrontLeftEncoderOffset  = TODO
-kFrontRightEncoderOffset = TODO
-kBackLeftEncoderOffset   = TODO
-kBackRightEncoderOffset  = TODO
-```
+| Module | CANcoder ID | Offset (rotations) |
+|---|---:|---:|
+| Front left | 33 | -0.41552734375 |
+| Front right | 23 | 0.080322265625 |
+| Back left | 13 | 0.1591796875 |
+| Back right | 43 | -0.41455078125 |
 
-Calibrate with Phoenix Tuner X (or the team's `SteerOffsetCalibration` routine) with the
-wheels pointed straight forward, then paste the measured rotations.
+Verify the offsets on the chassis with the wheels pointed straight forward before
+driving. Use Phoenix Tuner X or the team's `SteerOffsetCalibration` routine if
+recalibration is needed.
 
 ## Cameras
 
