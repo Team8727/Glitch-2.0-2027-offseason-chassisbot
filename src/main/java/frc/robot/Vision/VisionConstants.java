@@ -5,6 +5,7 @@ import edu.wpi.first.apriltag.AprilTagFields;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation3d;
+import edu.wpi.first.math.util.Units;
 
 /**
  * Robot-specific vision configuration.
@@ -21,26 +22,38 @@ public final class VisionConstants {
     public static final String BACK_CAMERA = "Back-CB";
 
     /**
-     * TODO: measure the front camera mount relative to robot center. The front
-     * camera faces forward, toward the front-left/front-right swerve modules, so
-     * its yaw is 0. Placeholder is 0.30 m forward, centered, 0.71 m up, level.
+     * Front camera mount, measured from robot center (26 in frame, so edges at
+     * +/-13 in): 7 in forward (6 in behind the front edge), 1 in left (12 in across
+     * from the front-left corner), 22 in up from the bellypan plus the 1 8/9 in
+     * bellypan clearance = 23 8/9 in above the floor. Faces forward (yaw 0).
      */
     public static final Transform3d ROBOT_TO_FRONT = new Transform3d(
-            new Translation3d(0.30, 0.0, 0.71),
+            new Translation3d(
+                    Units.inchesToMeters(7.0),
+                    Units.inchesToMeters(1.0),
+                    Units.inchesToMeters(22.0 + 17.0 / 9.0)),
             new Rotation3d(0.0, 0.0, 0.0));
 
     /**
-     * TODO: measure the back camera mount relative to robot center. The back
-     * camera faces backward, toward the back-left/back-right swerve modules, so
-     * it is rotated 180 deg about Z. Placeholder is 0.30 m behind center,
-     * centered, 0.71 m up.
+     * Back camera mount, measured from robot center: 5 in ahead of center (8 in
+     * depth from the front edge, same reference as the front camera), 1.5 in right
+     * (11.5 in across from the front-right corner), 23 8/9 in above the floor (22
+     * from the bellypan plus the 1 8/9 in clearance). Faces backward, so yaw is
+     * 180 deg.
      */
     public static final Transform3d ROBOT_TO_BACK = new Transform3d(
-            new Translation3d(-0.30, 0.0, 0.71),
+            new Translation3d(
+                    Units.inchesToMeters(5.0),
+                    Units.inchesToMeters(-1.5),
+                    Units.inchesToMeters(22.0 + 17.0 / 9.0)),
             new Rotation3d(0.0, 0.0, Math.toRadians(180.0)));
 
-    /** Flip to true only after both transforms above are measured. */
-    public static final boolean CAMERA_TRANSFORMS_CONFIGURED = false;
+    /**
+     * Enabled: both cameras are mounted back-to-back on the single central
+     * extrusion near the front of the robot, one facing forward and one facing
+     * backward. Re-measure and re-confirm if the mount moves.
+     */
+    public static final boolean CAMERA_TRANSFORMS_CONFIGURED = true;
 
     public static final AprilTagFieldLayout FIELD_LAYOUT =
             AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltAndymark);
