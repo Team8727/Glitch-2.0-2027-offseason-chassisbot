@@ -37,17 +37,16 @@ class LEDSubsystemTest {
   }
 
   @Test
-  @DisplayName("Mode transitions select green when disabled and blue in autonomous/teleop")
+  @DisplayName("Mode selection shows the idle fire, autonomous green, and the teleop fire")
   void modesChooseTheirDocumentedBase() {
-    leds.start();
-    assertSame(leds.greenFire, leds.strip.getBasePattern(), "Disabled mode should use the green team color");
-    assertSame(leds.greenFire, leds.strip.getCurrentPattern());
-    leds.autoInit();
-    assertSame(leds.blueFire, leds.strip.getCurrentPattern(), "Autonomous should use the blue team color");
-    leds.start();
-    leds.teleopInit();
-    assertSame(leds.blueFire, leds.strip.getBasePattern(), "Teleop should use the blue team color");
-    assertSame(leds.blueFire, leds.strip.getCurrentPattern());
+    leds.setMode(LEDSubsystem.Mode.IDLE);
+    assertSame(leds.idleFire, leds.strip.getBasePattern(), "Disabled mode should use the idle team fire");
+    assertSame(leds.idleFire, leds.strip.getCurrentPattern());
+    leds.setMode(LEDSubsystem.Mode.AUTONOMOUS);
+    assertSame(leds.autonPattern, leds.strip.getCurrentPattern(), "Autonomous should show solid green");
+    leds.setMode(LEDSubsystem.Mode.TELEOP);
+    assertSame(leds.teleopFire, leds.strip.getBasePattern(), "Teleop should use the teleop team fire");
+    assertSame(leds.teleopFire, leds.strip.getCurrentPattern());
   }
 
   @Test
@@ -91,24 +90,24 @@ class LEDSubsystemTest {
   @Test
   @DisplayName("A mode change cancels the old timed override")
   void modeChangeCancelsOverride() {
-    leds.start();
+    leds.setMode(LEDSubsystem.Mode.IDLE);
     leds.setOverride(LEDPattern.solid(Color.kRed), 10);
-    leds.autoInit();
-    assertSame(leds.blueFire, leds.strip.getCurrentPattern(),
-        "Entering autonomous must replace the previous override");
+    leds.setMode(LEDSubsystem.Mode.TELEOP);
+    assertSame(leds.teleopFire, leds.strip.getCurrentPattern(),
+        "Entering teleop must replace the previous override");
     leds.strip.update(11);
-    assertSame(leds.blueFire, leds.strip.getCurrentPattern(),
+    assertSame(leds.teleopFire, leds.strip.getCurrentPattern(),
         "The old override must not return later");
   }
 
   @Test
   @DisplayName("Test mode selects a ten-second scan, then restores the current base")
   void testScanExpiresAfterTenSeconds() {
-    leds.teleopInit();
+    leds.setMode(LEDSubsystem.Mode.TELEOP);
     leds.testInit();
     assertSame(leds.whiteScan, leds.strip.getCurrentPattern());
     leds.strip.update(10);
-    assertSame(leds.blueFire, leds.strip.getCurrentPattern(),
+    assertSame(leds.teleopFire, leds.strip.getCurrentPattern(),
         "The bench scan must not permanently replace the mode indication");
   }
 
@@ -125,7 +124,7 @@ class LEDSubsystemTest {
   }
 
   @Test
-  @DisplayName("Rendering reaches the output for all 60 pixels, at most once per 200 ms")
+  @DisplayName("Rendering reaches the output for all 66 pixels, at most once per 200 ms")
   void writesRespectRefreshBoundary() {
     leds.setOverride(LEDPattern.solid(Color.kRed));
     clock.set(199_999);
@@ -133,15 +132,15 @@ class LEDSubsystemTest {
     assertTrue(output.writes.isEmpty(), "No hardware writes are due before 200 ms");
     clock.set(200_000);
     leds.periodic();
-    assertEquals(60, output.writes.size(), "A frame must cover all 60 external strip pixels");
+    assertEquals(66, output.writes.size(), "A frame must cover all 66 external strip pixels");
     assertArrayEquals(new int[] {0, 1, 255, 0, 0}, output.writes.get(0));
-    assertArrayEquals(new int[] {59, 1, 255, 0, 0}, output.writes.get(59));
+    assertArrayEquals(new int[] {65, 1, 255, 0, 0}, output.writes.get(65));
     clock.set(399_999);
     leds.periodic();
-    assertEquals(60, output.writes.size(), "Extra periodic calls must not increase CAN write rate");
+    assertEquals(66, output.writes.size(), "Extra periodic calls must not increase CAN write rate");
     clock.set(400_000);
     leds.periodic();
-    assertEquals(120, output.writes.size());
+    assertEquals(132, output.writes.size());
   }
 
   @Test
@@ -151,13 +150,13 @@ class LEDSubsystemTest {
     leds.setEnabled(false);
     leds.setEnabled(false);
     assertEquals(1, output.writes.size(), "Repeated disable calls should not flood the bus");
-    assertArrayEquals(new int[] {0, 60, 0, 0, 0}, output.writes.get(0));
+    assertArrayEquals(new int[] {0, 66, 0, 0, 0}, output.writes.get(0));
     clock.set(1_000_000);
     leds.periodic();
     assertEquals(1, output.writes.size(), "Disabled rendering must not reach the device");
     leds.setEnabled(true);
     leds.periodic();
-    assertEquals(61, output.writes.size(), "Re-enabling should resume normal frame writes");
+    assertEquals(67, output.writes.size(), "Re-enabling should resume normal frame writes");
   }
 
   @Test
@@ -193,7 +192,7 @@ class LEDSubsystemTest {
     output.healthy = true;
     clock.set(600_000);
     leds.periodic();
-    assertEquals(62, output.writes.size(), "Recovery should complete a whole frame");
+    assertEquals(68, output.writes.size(), "Recovery should complete a whole frame");
     output.healthy = false;
     clock.set(800_000);
     leds.periodic();

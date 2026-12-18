@@ -13,7 +13,7 @@ import frc.robot.Commands.SteerOffsetCalibration;
 import frc.robot.Drivetrain.CTRESwerveDrivetrain;
 import frc.robot.Drivetrain.DrivetrainTelemetry;
 import frc.robot.Drivetrain.TunerConstants;
-import frc.robot.Subsystems.StatusLEDs;
+import frc.robot.Subsystems.LEDSubsystem;
 import frc.robot.Vision.Vision;
 
 /**
@@ -25,7 +25,7 @@ public class RobotContainer {
 
     private final CTRESwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
     private final Vision vision = new Vision();
-    private final StatusLEDs leds = new StatusLEDs();
+    private final LEDSubsystem leds = LEDSubsystem.getInstance();
     private final Autos autos = new Autos(drivetrain);
     private final CommandXboxController controller = new CommandXboxController(0);
     private final DrivetrainTelemetry telemetry;
@@ -45,6 +45,7 @@ public class RobotContainer {
 
     private boolean robotCentricEnabled = false;
     private boolean seededFromVision = false;
+    private LEDSubsystem.Mode lastLedMode = null;
 
     public RobotContainer() {
         drivetrain.setVision(vision);
@@ -93,16 +94,21 @@ public class RobotContainer {
         }));
     }
 
+    /**
+     * Displays the team fire / event color for the current robot state. Only runs on
+     * a state change so a temporary override is not cleared every loop.
+     */
     public void updateLEDs() {
-        if (DriverStation.isDisabled()) {
-            leds.setState(StatusLEDs.State.DISABLED);
-        } else if (DriverStation.isAutonomous()) {
-            leds.setState(StatusLEDs.State.AUTONOMOUS);
-        } else if (vision.isVisionActive()) {
-            leds.setState(StatusLEDs.State.TELEOP_VISION);
-        } else {
-            leds.setState(StatusLEDs.State.TELEOP_ODOMETRY);
+        LEDSubsystem.Mode mode = LEDSubsystem.resolveMode(
+                DriverStation.isDisabled(),
+                DriverStation.isAutonomous(),
+                vision.isVisionActive(),
+                edu.wpi.first.wpilibj.RobotController.getBatteryVoltage());
+        if (mode == lastLedMode) {
+            return;
         }
+        lastLedMode = mode;
+        leds.setMode(mode);
     }
 
     public void updateTelemetry(double loopTimeMs) {
@@ -114,7 +120,7 @@ public class RobotContainer {
                 vision.getLastAcceptedCount(),
                 vision.isFrontLeftConnected(),
                 vision.isFrontRightConnected(),
-                leds.getState().name());
+                lastLedMode == null ? "init" : lastLedMode.name());
     }
 
     public void trySeedPoseFromVision() {
