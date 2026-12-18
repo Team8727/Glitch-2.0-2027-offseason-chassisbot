@@ -16,24 +16,28 @@ import edu.wpi.first.math.geometry.Translation3d;
 public final class VisionConstants {
     private VisionConstants() {}
 
-    public static final String FRONT_LEFT_CAMERA = "FrontLeft";
-    public static final String FRONT_RIGHT_CAMERA = "FrontRight";
+    /** PhotonVision camera names; these must match the names on the coprocessor exactly. */
+    public static final String FRONT_CAMERA = "Front-CB";
+    public static final String BACK_CAMERA = "Back-CB";
 
     /**
-     * TODO: measure the front-left RubikPi camera mount relative to robot center.
-     * Placeholder uses a 0.30 m forward, 0.17 m left, 0.71 m up, 10 deg outward mount.
+     * TODO: measure the front camera mount relative to robot center. The front
+     * camera faces forward, toward the front-left/front-right swerve modules, so
+     * its yaw is 0. Placeholder is 0.30 m forward, centered, 0.71 m up, level.
      */
-    public static final Transform3d ROBOT_TO_FRONT_LEFT = new Transform3d(
-            new Translation3d(0.30, 0.17, 0.71),
-            new Rotation3d(0.0, 0.0, Math.toRadians(10.0)));
+    public static final Transform3d ROBOT_TO_FRONT = new Transform3d(
+            new Translation3d(0.30, 0.0, 0.71),
+            new Rotation3d(0.0, 0.0, 0.0));
 
     /**
-     * TODO: measure the front-right RubikPi camera mount relative to robot center.
-     * Placeholder mirrors the left camera to 0.17 m right.
+     * TODO: measure the back camera mount relative to robot center. The back
+     * camera faces backward, toward the back-left/back-right swerve modules, so
+     * it is rotated 180 deg about Z. Placeholder is 0.30 m behind center,
+     * centered, 0.71 m up.
      */
-    public static final Transform3d ROBOT_TO_FRONT_RIGHT = new Transform3d(
-            new Translation3d(0.30, -0.17, 0.71),
-            new Rotation3d(0.0, 0.0, Math.toRadians(-10.0)));
+    public static final Transform3d ROBOT_TO_BACK = new Transform3d(
+            new Translation3d(-0.30, 0.0, 0.71),
+            new Rotation3d(0.0, 0.0, Math.toRadians(180.0)));
 
     /** Flip to true only after both transforms above are measured. */
     public static final boolean CAMERA_TRANSFORMS_CONFIGURED = false;

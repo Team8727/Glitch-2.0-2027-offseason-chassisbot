@@ -118,8 +118,8 @@ public class RobotContainer {
                 loopTimeMs,
                 vision.isVisionActive(),
                 vision.getLastAcceptedCount(),
-                vision.isFrontLeftConnected(),
-                vision.isFrontRightConnected(),
+                vision.isFrontConnected(),
+                vision.isBackConnected(),
                 lastLedMode == null ? "init" : lastLedMode.name());
     }
 

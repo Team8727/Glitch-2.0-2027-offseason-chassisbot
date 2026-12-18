@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * PhotonVision implementation of {@link VisionIO} for the two front RubikPi
- * cameras.
+ * PhotonVision implementation of {@link VisionIO} for the front and back
+ * RubikPi cameras.
  *
  * <p>All PhotonVision types stay in this file. The pose estimation and the
  * simulation cameras live here; {@link Vision} only sees {@link CameraFrame}s.
@@ -49,9 +49,9 @@ final class PhotonVisionIO implements VisionIO {
     PhotonVisionIO() {
         simulation = RobotBase.isSimulation();
         cameras.add(new Camera(
-                VisionConstants.FRONT_LEFT_CAMERA, VisionConstants.ROBOT_TO_FRONT_LEFT));
+                VisionConstants.FRONT_CAMERA, VisionConstants.ROBOT_TO_FRONT));
         cameras.add(new Camera(
-                VisionConstants.FRONT_RIGHT_CAMERA, VisionConstants.ROBOT_TO_FRONT_RIGHT));
+                VisionConstants.BACK_CAMERA, VisionConstants.ROBOT_TO_BACK));
 
         if (simulation) {
             visionSim = new VisionSystemSim("photonSim");

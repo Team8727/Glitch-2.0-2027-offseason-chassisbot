@@ -41,10 +41,10 @@ public class DrivetrainTelemetry {
             elastic.getBooleanTopic("Vision/Active").publish();
     private final DoublePublisher visionAccepted =
             elastic.getDoubleTopic("Vision/AcceptedMeasurements").publish();
-    private final BooleanPublisher frontLeftConnected =
-            elastic.getBooleanTopic("Vision/FrontLeftConnected").publish();
-    private final BooleanPublisher frontRightConnected =
-            elastic.getBooleanTopic("Vision/FrontRightConnected").publish();
+    private final BooleanPublisher frontConnected =
+            elastic.getBooleanTopic("Vision/FrontConnected").publish();
+    private final BooleanPublisher backConnected =
+            elastic.getBooleanTopic("Vision/BackConnected").publish();
     private final StringPublisher ledState =
             elastic.getStringTopic("LED/State").publish();
 
@@ -94,15 +94,15 @@ public class DrivetrainTelemetry {
             double loopMs,
             boolean visionIsActive,
             int acceptedMeasurements,
-            boolean frontLeftOk,
-            boolean frontRightOk,
+            boolean frontOk,
+            boolean backOk,
             String ledStateName) {
         batteryVolts.set(battery);
         loopTimeMs.set(loopMs);
         visionActive.set(visionIsActive);
         visionAccepted.set(acceptedMeasurements);
-        frontLeftConnected.set(frontLeftOk);
-        frontRightConnected.set(frontRightOk);
+        frontConnected.set(frontOk);
+        backConnected.set(backOk);
         ledState.set(ledStateName);
     }
 }
