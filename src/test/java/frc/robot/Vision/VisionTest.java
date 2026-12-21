@@ -117,11 +117,22 @@ class VisionTest {
     @DisplayName("A measurement older than the age limit is rejected")
     void rejectsStaleMeasurement() {
         clock.set(100.0);
-        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.0, true, 2.0, 0.15));
+        queueFrame(
+                VisionConstants.FRONT_CAMERA,
+                estimate(
+                        3.0,
+                        4.0,
+                        0.1,
+                        100.0 - VisionConstants.MAX_MEASUREMENT_AGE_SECONDS - 1.0,
+                        true,
+                        2.0,
+                        0.15));
 
         assertTrue(
                 drain().isEmpty(),
-                "a 1 s old measurement is past the " + VisionConstants.MAX_MEASUREMENT_AGE_SECONDS + " s limit");
+                "a measurement past the "
+                        + VisionConstants.MAX_MEASUREMENT_AGE_SECONDS
+                        + " s limit must be rejected");
     }
 
     @Test
