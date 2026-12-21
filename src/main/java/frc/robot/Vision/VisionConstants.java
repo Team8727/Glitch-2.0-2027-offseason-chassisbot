@@ -65,7 +65,7 @@ public final class VisionConstants {
      * {@code deploy/room-field.json} (the practice room) instead of the real 2026
      * field. Leave false for competition.
      */
-    public static final boolean USE_PRACTICE_ROOM = false;
+    public static final boolean USE_PRACTICE_ROOM = true;
 
     public static final AprilTagFieldLayout FIELD_LAYOUT =
             AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltAndymark);
