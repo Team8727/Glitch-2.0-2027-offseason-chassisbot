@@ -216,11 +216,27 @@ public abstract class CandleLEDs extends SubsystemBase {
 
   private void pushToCandle() {
     boolean healthy = true;
-    for (int i = 0; i < stripBuffer.getLength(); i++) {
-      if (!output.setLEDs(i, 1, stripBuffer.getRed(i), stripBuffer.getGreen(i), stripBuffer.getBlue(i))) {
+    // Run-length encode: neighboring pixels of the same color go out as one range
+    // write. A solid color is a single CAN frame instead of one per pixel, which
+    // keeps the LED refresh off the critical path of the 20 ms robot loop.
+    int length = stripBuffer.getLength();
+    int start = 0;
+    while (start < length) {
+      int red = stripBuffer.getRed(start);
+      int green = stripBuffer.getGreen(start);
+      int blue = stripBuffer.getBlue(start);
+      int end = start + 1;
+      while (end < length
+          && stripBuffer.getRed(end) == red
+          && stripBuffer.getGreen(end) == green
+          && stripBuffer.getBlue(end) == blue) {
+        end++;
+      }
+      if (!output.setLEDs(start, end - start, red, green, blue)) {
         healthy = false;
         break;
       }
+      start = end;
     }
 
     if (!healthy) {

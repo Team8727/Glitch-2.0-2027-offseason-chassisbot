@@ -1,6 +1,7 @@
 package frc.robot;
 
 import com.pathplanner.lib.commands.PathfindingCommand;
+import com.ctre.phoenix6.SignalLogger;
 import dev.doglog.DogLog;
 import dev.doglog.DogLogOptions;
 import edu.wpi.first.net.WebServer;
@@ -17,13 +18,18 @@ import edu.wpi.first.wpilibj2.command.CommandScheduler;
  * Robot lifecycle and logging.
  */
 public class Robot extends TimedRobot {
-    private final RobotContainer container = new RobotContainer();
+    private final RobotContainer container;
     private double lastLoopStartSeconds = -1.0;
     private double loopTimeMs = 0.0;
 
     public Robot() {
+        // Disable CTRE's hoot auto-logging before any Phoenix device is constructed.
+        // It was filling the roboRIO storage and causing the "50 MB free" warnings.
+        SignalLogger.enableAutoLogging(false);
+        SignalLogger.stop();
+
         WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
-        DataLogManager.logNetworkTables(true);
+        DataLogManager.logNetworkTables(false);
         DataLogManager.start();
 
         DogLog.setOptions(new DogLogOptions()
@@ -35,6 +41,8 @@ public class Robot extends TimedRobot {
                 .withNtPublish(true));
         DogLog.setEnabled(true);
         DogLog.log("Robot/SerialNumber", RobotController.getSerialNumber());
+
+        container = new RobotContainer();
 
         CommandScheduler.getInstance().schedule(PathfindingCommand.warmupCommand());
     }

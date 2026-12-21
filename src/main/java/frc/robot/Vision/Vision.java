@@ -13,7 +13,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 /**
- * PhotonVision logic layer for the two front RubikPi cameras.
+ * PhotonVision logic layer for the front and back RubikPi cameras.
  *
  * <p>This class owns every policy decision: which estimates are trustworthy, how
  * stale they may be, and how much to trust them. It reads hardware through
@@ -75,7 +75,7 @@ public class Vision {
             if (!warnedTransformsMissing) {
                 warnedTransformsMissing = true;
                 DriverStation.reportWarning(
-                        "Vision disabled: measure the front-left/front-right camera transforms "
+                        "Vision disabled: measure the front and back camera transforms "
                                 + "and set VisionConstants.CAMERA_TRANSFORMS_CONFIGURED = true.",
                         false);
             }
@@ -127,12 +127,12 @@ public class Vision {
         return lastAcceptedCount;
     }
 
-    public boolean isFrontLeftConnected() {
-        return io.isConnected(VisionConstants.FRONT_LEFT_CAMERA);
+    public boolean isFrontConnected() {
+        return io.isConnected(VisionConstants.FRONT_CAMERA);
     }
 
-    public boolean isFrontRightConnected() {
-        return io.isConnected(VisionConstants.FRONT_RIGHT_CAMERA);
+    public boolean isBackConnected() {
+        return io.isConnected(VisionConstants.BACK_CAMERA);
     }
 
     /** Drains the IO layer once and keeps only the estimates that pass every gate. */
@@ -159,7 +159,7 @@ public class Vision {
             Pose2d fieldPose = estimate.estimatedPose().toPose2d();
             if (!VisionMeasurementFilter.isPoseInField(
                     fieldPose,
-                    VisionConstants.FIELD_LAYOUT,
+                    VisionConstants.activeFieldLayout(),
                     VisionConstants.FIELD_MARGIN_METERS)) {
                 continue;
             }

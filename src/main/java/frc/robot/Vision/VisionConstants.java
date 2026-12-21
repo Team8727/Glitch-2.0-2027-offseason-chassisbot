@@ -5,6 +5,12 @@ import edu.wpi.first.apriltag.AprilTagFields;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation3d;
+import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.Filesystem;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * Robot-specific vision configuration.
@@ -16,34 +22,78 @@ import edu.wpi.first.math.geometry.Translation3d;
 public final class VisionConstants {
     private VisionConstants() {}
 
-    public static final String FRONT_LEFT_CAMERA = "FrontLeft";
-    public static final String FRONT_RIGHT_CAMERA = "FrontRight";
+    /** PhotonVision camera names; these must match the names on the coprocessor exactly. */
+    public static final String FRONT_CAMERA = "Front-CB";
+    public static final String BACK_CAMERA = "Back-CB";
 
     /**
-     * TODO: measure the front-left RubikPi camera mount relative to robot center.
-     * Placeholder uses a 0.30 m forward, 0.17 m left, 0.71 m up, 10 deg outward mount.
+     * Front camera mount, measured from robot center (26 in frame, so edges at
+     * +/-13 in): 7 in forward (6 in behind the front edge), 1 in left (12 in across
+     * from the front-left corner), 22 in up from the bellypan plus the 1 8/9 in
+     * bellypan clearance = 23 8/9 in above the floor. Faces forward (yaw 0).
      */
-    public static final Transform3d ROBOT_TO_FRONT_LEFT = new Transform3d(
-            new Translation3d(0.30, 0.17, 0.71),
-            new Rotation3d(0.0, 0.0, Math.toRadians(10.0)));
+    public static final Transform3d ROBOT_TO_FRONT = new Transform3d(
+            new Translation3d(
+                    Units.inchesToMeters(7.0),
+                    Units.inchesToMeters(1.0),
+                    Units.inchesToMeters(22.0 + 17.0 / 9.0)),
+            new Rotation3d(0.0, 0.0, 0.0));
 
     /**
-     * TODO: measure the front-right RubikPi camera mount relative to robot center.
-     * Placeholder mirrors the left camera to 0.17 m right.
+     * Back camera mount, measured from robot center: 5 in ahead of center (8 in
+     * depth from the front edge, same reference as the front camera), 1.5 in right
+     * (11.5 in across from the front-right corner), 23 8/9 in above the floor (22
+     * from the bellypan plus the 1 8/9 in clearance). Faces backward, so yaw is
+     * 180 deg.
      */
-    public static final Transform3d ROBOT_TO_FRONT_RIGHT = new Transform3d(
-            new Translation3d(0.30, -0.17, 0.71),
-            new Rotation3d(0.0, 0.0, Math.toRadians(-10.0)));
+    public static final Transform3d ROBOT_TO_BACK = new Transform3d(
+            new Translation3d(
+                    Units.inchesToMeters(5.0),
+                    Units.inchesToMeters(-1.5),
+                    Units.inchesToMeters(22.0 + 17.0 / 9.0)),
+            new Rotation3d(0.0, 0.0, Math.toRadians(180.0)));
 
-    /** Flip to true only after both transforms above are measured. */
-    public static final boolean CAMERA_TRANSFORMS_CONFIGURED = false;
+    /**
+     * Enabled: both cameras are mounted back-to-back on the single central
+     * extrusion near the front of the robot, one facing forward and one facing
+     * backward. Re-measure and re-confirm if the mount moves.
+     */
+    public static final boolean CAMERA_TRANSFORMS_CONFIGURED = true;
+
+    /**
+     * Practice-room layout toggle. When true, the pose estimator localizes against
+     * {@code deploy/room-field.json} (the practice room) instead of the real 2026
+     * field. Leave false for competition.
+     */
+    public static final boolean USE_PRACTICE_ROOM = true;
 
     public static final AprilTagFieldLayout FIELD_LAYOUT =
             AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltAndymark);
 
+    /** Tags 5, 7, 8, 12, 13 mounted around the practice room; see room-field.json. */
+    public static final AprilTagFieldLayout PRACTICE_ROOM_LAYOUT = loadPracticeRoom();
+
+    private static AprilTagFieldLayout loadPracticeRoom() {
+        try {
+            Path path = Filesystem.getDeployDirectory().toPath().resolve("room-field.json");
+            if (Files.exists(path)) {
+                return new AprilTagFieldLayout(path);
+            }
+            DriverStation.reportWarning("room-field.json not found in deploy; using the field layout", false);
+        } catch (IOException e) {
+            DriverStation.reportError("Failed to load room-field.json: " + e.getMessage(), false);
+        }
+        return FIELD_LAYOUT;
+    }
+
+    /** The layout the estimator and pose filter should use. */
+    public static AprilTagFieldLayout activeFieldLayout() {
+        return USE_PRACTICE_ROOM ? PRACTICE_ROOM_LAYOUT : FIELD_LAYOUT;
+    }
+
     public static final double MAX_AMBIGUITY = 0.2;
     public static final double MAX_DISTANCE_METERS = 4.0;
-    public static final double MAX_MEASUREMENT_AGE_SECONDS = 0.5;
+    public static final double MAX_MEASUREMENT_AGE_SECONDS = 5.0;
     public static final double LINEAR_STD_DEV_BASELINE = 0.10;
     public static final double MIN_LINEAR_STD_DEV = 0.05;
     public static final double FIELD_MARGIN_METERS = 1.0;
