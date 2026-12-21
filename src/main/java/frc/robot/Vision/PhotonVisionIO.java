@@ -38,7 +38,7 @@ final class PhotonVisionIO implements VisionIO {
             this.name = name;
             this.robotToCamera = robotToCamera;
             this.camera = new PhotonCamera(name);
-            this.estimator = new PhotonPoseEstimator(VisionConstants.FIELD_LAYOUT, robotToCamera);
+            this.estimator = new PhotonPoseEstimator(VisionConstants.activeFieldLayout(), robotToCamera);
         }
     }
 
@@ -55,7 +55,7 @@ final class PhotonVisionIO implements VisionIO {
 
         if (simulation) {
             visionSim = new VisionSystemSim("photonSim");
-            visionSim.addAprilTags(VisionConstants.FIELD_LAYOUT);
+            visionSim.addAprilTags(VisionConstants.activeFieldLayout());
             SimCameraProperties properties = new SimCameraProperties();
             properties.setCalibration(
                     VisionConstants.SIM_WIDTH,

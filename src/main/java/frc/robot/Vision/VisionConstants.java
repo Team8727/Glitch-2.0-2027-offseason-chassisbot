@@ -6,6 +6,11 @@ import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.Filesystem;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * Robot-specific vision configuration.
@@ -55,8 +60,36 @@ public final class VisionConstants {
      */
     public static final boolean CAMERA_TRANSFORMS_CONFIGURED = true;
 
+    /**
+     * Practice-room layout toggle. When true, the pose estimator localizes against
+     * {@code deploy/room-field.json} (the practice room) instead of the real 2026
+     * field. Leave false for competition.
+     */
+    public static final boolean USE_PRACTICE_ROOM = false;
+
     public static final AprilTagFieldLayout FIELD_LAYOUT =
             AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltAndymark);
+
+    /** Tags 5, 7, 8, 12, 13 mounted around the practice room; see room-field.json. */
+    public static final AprilTagFieldLayout PRACTICE_ROOM_LAYOUT = loadPracticeRoom();
+
+    private static AprilTagFieldLayout loadPracticeRoom() {
+        try {
+            Path path = Filesystem.getDeployDirectory().toPath().resolve("room-field.json");
+            if (Files.exists(path)) {
+                return new AprilTagFieldLayout(path);
+            }
+            DriverStation.reportWarning("room-field.json not found in deploy; using the field layout", false);
+        } catch (IOException e) {
+            DriverStation.reportError("Failed to load room-field.json: " + e.getMessage(), false);
+        }
+        return FIELD_LAYOUT;
+    }
+
+    /** The layout the estimator and pose filter should use. */
+    public static AprilTagFieldLayout activeFieldLayout() {
+        return USE_PRACTICE_ROOM ? PRACTICE_ROOM_LAYOUT : FIELD_LAYOUT;
+    }
 
     public static final double MAX_AMBIGUITY = 0.2;
     public static final double MAX_DISTANCE_METERS = 4.0;

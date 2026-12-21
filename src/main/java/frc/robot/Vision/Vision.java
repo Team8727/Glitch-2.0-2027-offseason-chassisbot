@@ -159,7 +159,7 @@ public class Vision {
             Pose2d fieldPose = estimate.estimatedPose().toPose2d();
             if (!VisionMeasurementFilter.isPoseInField(
                     fieldPose,
-                    VisionConstants.FIELD_LAYOUT,
+                    VisionConstants.activeFieldLayout(),
                     VisionConstants.FIELD_MARGIN_METERS)) {
                 continue;
             }
