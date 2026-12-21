@@ -43,7 +43,7 @@ public class RobotContainer {
     private final SwerveRequest.SwerveDriveBrake brake = new SwerveRequest.SwerveDriveBrake();
     private final SwerveRequest.Idle idle = new SwerveRequest.Idle();
 
-    private boolean robotCentricEnabled = false;
+    private boolean robotCentricEnabled = true;
     private boolean seededFromVision = false;
     private LEDSubsystem.Mode lastLedMode = null;
 

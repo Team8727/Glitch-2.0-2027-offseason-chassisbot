@@ -124,7 +124,7 @@ class LEDSubsystemTest {
   }
 
   @Test
-  @DisplayName("Rendering reaches the output for all 66 pixels, at most once per 200 ms")
+  @DisplayName("A solid override is one run-length write, at most once per 200 ms")
   void writesRespectRefreshBoundary() {
     leds.setOverride(LEDPattern.solid(Color.kRed));
     clock.set(199_999);
@@ -132,15 +132,14 @@ class LEDSubsystemTest {
     assertTrue(output.writes.isEmpty(), "No hardware writes are due before 200 ms");
     clock.set(200_000);
     leds.periodic();
-    assertEquals(66, output.writes.size(), "A frame must cover all 66 external strip pixels");
-    assertArrayEquals(new int[] {0, 1, 255, 0, 0}, output.writes.get(0));
-    assertArrayEquals(new int[] {65, 1, 255, 0, 0}, output.writes.get(65));
+    assertEquals(1, output.writes.size(), "A solid color is a single run covering the whole strip");
+    assertArrayEquals(new int[] {0, 66, 255, 0, 0}, output.writes.get(0));
     clock.set(399_999);
     leds.periodic();
-    assertEquals(66, output.writes.size(), "Extra periodic calls must not increase CAN write rate");
+    assertEquals(1, output.writes.size(), "Extra periodic calls must not increase CAN write rate");
     clock.set(400_000);
     leds.periodic();
-    assertEquals(132, output.writes.size());
+    assertEquals(2, output.writes.size());
   }
 
   @Test
@@ -156,7 +155,7 @@ class LEDSubsystemTest {
     assertEquals(1, output.writes.size(), "Disabled rendering must not reach the device");
     leds.setEnabled(true);
     leds.periodic();
-    assertEquals(67, output.writes.size(), "Re-enabling should resume normal frame writes");
+    assertEquals(2, output.writes.size(), "Re-enabling should resume normal frame writes");
   }
 
   @Test
@@ -170,7 +169,7 @@ class LEDSubsystemTest {
     leds.periodic();
     leds.setEnabled(true);
     leds.periodic();
-    assertArrayEquals(new int[] {0, 1, 0, 0, 255}, output.writes.get(1),
+    assertArrayEquals(new int[] {0, 66, 0, 0, 255}, output.writes.get(1),
         "Re-enabling should show the base, not an expired override");
   }
 
@@ -192,7 +191,7 @@ class LEDSubsystemTest {
     output.healthy = true;
     clock.set(600_000);
     leds.periodic();
-    assertEquals(68, output.writes.size(), "Recovery should complete a whole frame");
+    assertEquals(3, output.writes.size(), "Recovery should complete a whole frame");
     output.healthy = false;
     clock.set(800_000);
     leds.periodic();
