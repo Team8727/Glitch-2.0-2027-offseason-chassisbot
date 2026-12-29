@@ -65,7 +65,7 @@ public final class VisionConstants {
      * {@code deploy/room-field.json} (the practice room) instead of the real 2026
      * field. Leave false for competition.
      */
-    public static final boolean USE_PRACTICE_ROOM = true;
+    public static final boolean USE_PRACTICE_ROOM = false;
 
     public static final AprilTagFieldLayout FIELD_LAYOUT =
             AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltAndymark);
@@ -93,7 +93,7 @@ public final class VisionConstants {
 
     public static final double MAX_AMBIGUITY = 0.2;
     public static final double MAX_DISTANCE_METERS = 4.0;
-    public static final double MAX_MEASUREMENT_AGE_SECONDS = 5.0;
+    public static final double MAX_MEASUREMENT_AGE_SECONDS = 0.5;
     public static final double LINEAR_STD_DEV_BASELINE = 0.10;
     public static final double MIN_LINEAR_STD_DEV = 0.05;
     public static final double FIELD_MARGIN_METERS = 1.0;
