@@ -1,9 +1,11 @@
 package frc.robot.Commands;
 
 import dev.doglog.DogLog;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.tunable.Selectable;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
 import frc.robot.Drivetrain.CTRESwerveDrivetrain;
 import frc.robot.Vision.VisionMeasurementFilter;
 
@@ -38,9 +40,9 @@ public final class SteerOffsetCalibration {
                     absoluteRotations);
 
             String name = MODULE_NAMES[i];
-            SmartDashboard.putNumber("SteerOffsets/" + name + "_ABS_ROT", absoluteRotations);
-            SmartDashboard.putNumber("SteerOffsets/" + name + "_ROT", recommendedOffset);
-            SmartDashboard.putNumber("SteerOffsets/" + name + "_ROT_ALT", -recommendedOffset);
+            Telemetry.log("SteerOffsets/" + name + "_ABS_ROT", absoluteRotations);
+            Telemetry.log("SteerOffsets/" + name + "_ROT", recommendedOffset);
+            Telemetry.log("SteerOffsets/" + name + "_ROT_ALT", -recommendedOffset);
 
             DogLog.log("SteerOffsets/" + name + "_ABS_ROT", absoluteRotations);
             DogLog.log("SteerOffsets/" + name + "_ROT", recommendedOffset);

@@ -1,8 +1,8 @@
 package frc.robot.Vision;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,7 +13,7 @@ class VisionMeasurementFilterTest {
     @Test
     void acceptsPoseInsideField() {
         assertTrue(VisionMeasurementFilter.isPoseInField(
-                new Pose2d(3.0, 4.0, Rotation2d.kZero),
+                new Pose2d(3.0, 4.0, Rotation2d.ZERO),
                 VisionConstants.FIELD_LAYOUT,
                 VisionConstants.FIELD_MARGIN_METERS));
     }
@@ -21,7 +21,7 @@ class VisionMeasurementFilterTest {
     @Test
     void rejectsPoseOutsideMargin() {
         assertFalse(VisionMeasurementFilter.isPoseInField(
-                new Pose2d(-2.0, 4.0, Rotation2d.kZero),
+                new Pose2d(-2.0, 4.0, Rotation2d.ZERO),
                 VisionConstants.FIELD_LAYOUT,
                 VisionConstants.FIELD_MARGIN_METERS));
     }
@@ -29,9 +29,9 @@ class VisionMeasurementFilterTest {
     @Test
     void rejectsBadPoseHeight() {
         assertTrue(VisionMeasurementFilter.isPoseHeightValid(
-                new Pose3d(0.0, 0.0, 0.1, new edu.wpi.first.math.geometry.Rotation3d())));
+                new Pose3d(0.0, 0.0, 0.1, new org.wpilib.math.geometry.Rotation3d())));
         assertFalse(VisionMeasurementFilter.isPoseHeightValid(
-                new Pose3d(0.0, 0.0, 1.0, new edu.wpi.first.math.geometry.Rotation3d())));
+                new Pose3d(0.0, 0.0, 1.0, new org.wpilib.math.geometry.Rotation3d())));
     }
 
     @Test

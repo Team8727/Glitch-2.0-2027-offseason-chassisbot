@@ -1,8 +1,8 @@
 package frc.robot.Vision;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
+import org.wpilib.fields.Field;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
 
 /**
  * Pure vision acceptance and covariance math, kept hardware-free for unit tests.
@@ -16,7 +16,7 @@ public final class VisionMeasurementFilter {
                 VisionConstants.LINEAR_STD_DEV_BASELINE * distanceMeters * distanceMeters);
     }
 
-    public static boolean isPoseInField(Pose2d pose, AprilTagFieldLayout layout, double marginMeters) {
+    public static boolean isPoseInField(Pose2d pose, Field layout, double marginMeters) {
         double x = pose.getX();
         double y = pose.getY();
         return x >= -marginMeters

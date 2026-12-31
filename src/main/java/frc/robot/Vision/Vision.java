@@ -1,10 +1,15 @@
 package frc.robot.Vision;
 
 import dev.doglog.DogLog;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Timer;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.system.Timer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +18,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 /**
- * PhotonVision logic layer for the two front RubikPi cameras.
+ * PhotonVision logic layer for the front and back RubikPi cameras.
  *
  * <p>This class owns every policy decision: which estimates are trustworthy, how
  * stale they may be, and how much to trust them. It reads hardware through
@@ -49,7 +54,7 @@ public class Vision {
     /** Production vision: PhotonVision cameras, WPILib clock, configured transforms. */
     public Vision() {
         this(new PhotonVisionIO(),
-                Timer::getFPGATimestamp,
+                Timer::getMonotonicTimestamp,
                 () -> VisionConstants.CAMERA_TRANSFORMS_CONFIGURED);
     }
 
@@ -74,8 +79,8 @@ public class Vision {
         if (!areTransformsConfigured()) {
             if (!warnedTransformsMissing) {
                 warnedTransformsMissing = true;
-                DriverStation.reportWarning(
-                        "Vision disabled: measure the front-left/front-right camera transforms "
+                DriverStationErrors.reportWarning(
+                        "Vision disabled: measure the front and back camera transforms "
                                 + "and set VisionConstants.CAMERA_TRANSFORMS_CONFIGURED = true.",
                         false);
             }
@@ -127,12 +132,12 @@ public class Vision {
         return lastAcceptedCount;
     }
 
-    public boolean isFrontLeftConnected() {
-        return io.isConnected(VisionConstants.FRONT_LEFT_CAMERA);
+    public boolean isFrontConnected() {
+        return io.isConnected(VisionConstants.FRONT_CAMERA);
     }
 
-    public boolean isFrontRightConnected() {
-        return io.isConnected(VisionConstants.FRONT_RIGHT_CAMERA);
+    public boolean isBackConnected() {
+        return io.isConnected(VisionConstants.BACK_CAMERA);
     }
 
     /** Drains the IO layer once and keeps only the estimates that pass every gate. */
@@ -159,7 +164,7 @@ public class Vision {
             Pose2d fieldPose = estimate.estimatedPose().toPose2d();
             if (!VisionMeasurementFilter.isPoseInField(
                     fieldPose,
-                    VisionConstants.FIELD_LAYOUT,
+                    VisionConstants.activeFieldLayout(),
                     VisionConstants.FIELD_MARGIN_METERS)) {
                 continue;
             }

@@ -1,10 +1,11 @@
 package frc.robot.Vision;
 
 import dev.doglog.DogLog;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * bench check.
  */
 class VisionTest {
-    private static final Pose2d REFERENCE = new Pose2d(0.0, 0.0, Rotation2d.kZero);
+    private static final Pose2d REFERENCE = new Pose2d(0.0, 0.0, Rotation2d.ZERO);
 
     private final AtomicReference<Double> clock = new AtomicReference<>(100.0);
     private FakeVisionIO io;
@@ -32,6 +33,9 @@ class VisionTest {
 
     @BeforeAll
     static void quietLogging() {
+        // HAL must be initialized before any static initializer that calls HAL
+        // (DogLog reports usage when it loads), otherwise the JVM crashes.
+        HAL.initialize();
         // DogLog defaults to enabled and would create a log writer inside the test JVM.
         DogLog.setEnabled(false);
     }
@@ -39,14 +43,14 @@ class VisionTest {
     @BeforeEach
     void createVision() {
         io = new FakeVisionIO(
-                VisionConstants.FRONT_LEFT_CAMERA, VisionConstants.FRONT_RIGHT_CAMERA);
+                VisionConstants.FRONT_CAMERA, VisionConstants.BACK_CAMERA);
         vision = new Vision(io, clock::get, () -> true);
     }
 
     @Test
     @DisplayName("A close multi-tag estimate is accepted and reported")
     void acceptsGoodMultiTagEstimate() {
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
 
         List<Vision.Measurement> measurements = drain();
 
@@ -60,7 +64,7 @@ class VisionTest {
     @Test
     @DisplayName("A pose outside the field margin is rejected")
     void rejectsEstimateOutsideField() {
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(-2.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(-2.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
 
         assertTrue(drain().isEmpty(), "off-field pose must not be fused");
         assertEquals(0, vision.getLastAcceptedCount());
@@ -69,7 +73,7 @@ class VisionTest {
     @Test
     @DisplayName("A pose with an implausible height is rejected")
     void rejectsBadPoseHeight() {
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 1.0, 99.9, true, 2.0, 0.15));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 1.0, 99.9, true, 2.0, 0.15));
 
         assertTrue(drain().isEmpty(), "a 1 m high pose is not plausible");
     }
@@ -77,7 +81,7 @@ class VisionTest {
     @Test
     @DisplayName("A tag beyond the maximum distance is rejected")
     void rejectsFarTarget() {
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 5.0, 0.15));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 5.0, 0.15));
 
         assertTrue(
                 drain().isEmpty(),
@@ -87,7 +91,7 @@ class VisionTest {
     @Test
     @DisplayName("A single-tag estimate with high ambiguity is rejected")
     void rejectsAmbiguousSingleTag() {
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, false, 2.0, 0.3));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, false, 2.0, 0.3));
 
         assertTrue(
                 drain().isEmpty(),
@@ -97,7 +101,7 @@ class VisionTest {
     @Test
     @DisplayName("A close, low-ambiguity single-tag estimate is accepted")
     void acceptsLowAmbiguitySingleTag() {
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, false, 2.0, 0.1));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, false, 2.0, 0.1));
 
         assertEquals(1, drain().size(), "a clean single tag should be fused");
     }
@@ -105,7 +109,7 @@ class VisionTest {
     @Test
     @DisplayName("Multi-tag estimates skip the single-tag ambiguity gate")
     void multiTagIgnoresAmbiguityGate() {
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.9));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.9));
 
         assertEquals(
                 1,
@@ -117,18 +121,29 @@ class VisionTest {
     @DisplayName("A measurement older than the age limit is rejected")
     void rejectsStaleMeasurement() {
         clock.set(100.0);
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 99.0, true, 2.0, 0.15));
+        queueFrame(
+                VisionConstants.FRONT_CAMERA,
+                estimate(
+                        3.0,
+                        4.0,
+                        0.1,
+                        100.0 - VisionConstants.MAX_MEASUREMENT_AGE_SECONDS - 1.0,
+                        true,
+                        2.0,
+                        0.15));
 
         assertTrue(
                 drain().isEmpty(),
-                "a 1 s old measurement is past the " + VisionConstants.MAX_MEASUREMENT_AGE_SECONDS + " s limit");
+                "a measurement past the "
+                        + VisionConstants.MAX_MEASUREMENT_AGE_SECONDS
+                        + " s limit must be rejected");
     }
 
     @Test
     @DisplayName("A measurement just inside the age limit is accepted")
     void acceptsFreshMeasurement() {
         clock.set(100.0);
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 99.8, true, 2.0, 0.15));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.8, true, 2.0, 0.15));
 
         assertEquals(1, drain().size(), "a 0.2 s old measurement is fresh");
     }
@@ -137,7 +152,7 @@ class VisionTest {
     @DisplayName("Disabling vision stops the layer from draining frames")
     void doesNotProcessWhenDisabled() {
         vision.setEnabled(false);
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
 
         assertTrue(drain().isEmpty(), "disabled vision must not fuse poses");
     }
@@ -147,7 +162,7 @@ class VisionTest {
     void tracksVisionActivity() {
         assertFalse(vision.isVisionActive(), "no measurement yet means vision is inactive");
 
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 100.0, true, 2.0, 0.15));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 100.0, true, 2.0, 0.15));
         drain();
         assertTrue(vision.isVisionActive(), "a just-accepted measurement should mark vision active");
 
@@ -158,8 +173,8 @@ class VisionTest {
     @Test
     @DisplayName("Accepted counts add up across both cameras")
     void countsAcceptedAcrossCameras() {
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
-        queueFrame(VisionConstants.FRONT_RIGHT_CAMERA, estimate(5.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
+        queueFrame(VisionConstants.BACK_CAMERA, estimate(5.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
 
         assertEquals(2, drain().size(), "both cameras should be drained");
         assertEquals(2, vision.getLastAcceptedCount());
@@ -168,18 +183,18 @@ class VisionTest {
     @Test
     @DisplayName("Camera connectivity comes from the IO layer")
     void reportsCameraConnectivity() {
-        io.setConnected(VisionConstants.FRONT_LEFT_CAMERA, true);
-        io.setConnected(VisionConstants.FRONT_RIGHT_CAMERA, false);
+        io.setConnected(VisionConstants.FRONT_CAMERA, true);
+        io.setConnected(VisionConstants.BACK_CAMERA, false);
 
-        assertTrue(vision.isFrontLeftConnected());
-        assertFalse(vision.isFrontRightConnected());
+        assertTrue(vision.isFrontConnected());
+        assertFalse(vision.isBackConnected());
     }
 
     @Test
     @DisplayName("Unmeasured camera transforms keep real vision disabled")
     void skipsProcessingWhenTransformsAreNotConfigured() {
         Vision unconfigured = new Vision(io, clock::get, () -> false);
-        queueFrame(VisionConstants.FRONT_LEFT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));
 
         unconfigured.periodic(REFERENCE);
 

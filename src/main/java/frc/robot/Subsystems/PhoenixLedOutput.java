@@ -7,7 +7,12 @@ import com.ctre.phoenix6.signals.Enable5VRailValue;
 import com.ctre.phoenix6.signals.RGBWColor;
 import com.ctre.phoenix6.signals.StripTypeValue;
 import com.ctre.phoenix6.signals.VBatOutputModeValue;
-import edu.wpi.first.wpilibj.DriverStation;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
 import frc.robot.Drivetrain.TunerConstants;
 
 /** Phoenix 6 version 26.1.1 adapter. CANdle indices 0–7 are onboard; the external strip starts at 8. */
@@ -23,7 +28,7 @@ final class PhoenixLedOutput implements LedOutput {
     config.CANdleFeatures.VBatOutputMode = VBatOutputModeValue.On;
     var status = candle.getConfigurator().apply(config);
     if (!status.isOK()) {
-      DriverStation.reportError("CANdle configuration failed: " + status, false);
+      DriverStationErrors.reportError("CANdle configuration failed: " + status, false);
     }
   }
 

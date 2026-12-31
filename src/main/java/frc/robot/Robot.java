@@ -1,40 +1,55 @@
 package frc.robot;
 
 import com.pathplanner.lib.commands.PathfindingCommand;
+import com.ctre.phoenix6.SignalLogger;
 import dev.doglog.DogLog;
 import dev.doglog.DogLogOptions;
-import edu.wpi.first.net.WebServer;
-import edu.wpi.first.wpilibj.DataLogManager;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.Filesystem;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.TimedRobot;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import org.wpilib.net.WebServer;
+import org.wpilib.system.DataLogManager;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.system.Filesystem;
+import org.wpilib.system.RobotController;
+import org.wpilib.framework.TimedRobot;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
 
 /**
  * Robot lifecycle and logging.
  */
 public class Robot extends TimedRobot {
-    private final RobotContainer container = new RobotContainer();
+    private final RobotContainer container;
     private double lastLoopStartSeconds = -1.0;
     private double loopTimeMs = 0.0;
 
     public Robot() {
+        // Disable CTRE's hoot auto-logging before any Phoenix device is constructed.
+        // It was filling the roboRIO storage and causing the "50 MB free" warnings.
+        SignalLogger.enableAutoLogging(false);
+        SignalLogger.stop();
+
         WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
-        DataLogManager.logNetworkTables(true);
+        DataLogManager.logNetworkTables(false);
         DataLogManager.start();
 
         DogLog.setOptions(new DogLogOptions()
                 .withCaptureConsole(true)
                 .withCaptureDs(true)
-                .withCaptureNt(true)
-                .withLogEntryQueueCapacity(1000)
-                .withLogExtras(true)
-                .withNtPublish(true));
+                .withLogExtras(true));
         DogLog.setEnabled(true);
         DogLog.log("Robot/SerialNumber", RobotController.getSerialNumber());
+
+        container = new RobotContainer();
 
         CommandScheduler.getInstance().schedule(PathfindingCommand.warmupCommand());
     }
@@ -61,7 +76,7 @@ public class Robot extends TimedRobot {
     }
 
     @Override
-    public void disabledInit() {
+    public void disabledStart() {
         container.updateLEDs();
     }
 
@@ -71,7 +86,7 @@ public class Robot extends TimedRobot {
     }
 
     @Override
-    public void autonomousInit() {
+    public void autonomousStart() {
         CommandScheduler.getInstance().cancelAll();
         Command auto = container.getAutonomousCommand();
         if (auto != null) {
@@ -80,12 +95,12 @@ public class Robot extends TimedRobot {
     }
 
     @Override
-    public void teleopInit() {
+    public void teleopStart() {
         CommandScheduler.getInstance().cancelAll();
     }
 
     @Override
-    public void testInit() {
+    public void utilityStart() {
         CommandScheduler.getInstance().cancelAll();
     }
 
@@ -93,6 +108,10 @@ public class Robot extends TimedRobot {
     public void simulationPeriodic() {}
 
     public static boolean isRedAlliance() {
-        return DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red;
+        return MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED;
+    }
+
+    public RobotContainer getContainer() {
+        return container;
     }
 }

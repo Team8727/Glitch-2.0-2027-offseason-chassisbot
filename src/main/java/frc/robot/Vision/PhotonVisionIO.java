@@ -1,10 +1,11 @@
 package frc.robot.Vision;
 
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.Timer;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.system.Timer;
+import org.wpilib.vision.apriltag.AprilTagFieldLayout;
 import org.photonvision.EstimatedRobotPose;
 import org.photonvision.PhotonCamera;
 import org.photonvision.PhotonPoseEstimator;
@@ -19,8 +20,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * PhotonVision implementation of {@link VisionIO} for the two front RubikPi
- * cameras.
+ * PhotonVision implementation of {@link VisionIO} for the front and back
+ * RubikPi cameras.
  *
  * <p>All PhotonVision types stay in this file. The pose estimation and the
  * simulation cameras live here; {@link Vision} only sees {@link CameraFrame}s.
@@ -38,7 +39,8 @@ final class PhotonVisionIO implements VisionIO {
             this.name = name;
             this.robotToCamera = robotToCamera;
             this.camera = new PhotonCamera(name);
-            this.estimator = new PhotonPoseEstimator(VisionConstants.FIELD_LAYOUT, robotToCamera);
+            this.estimator = new PhotonPoseEstimator(
+                    new AprilTagFieldLayout(VisionConstants.activeFieldLayout()), robotToCamera);
         }
     }
 
@@ -48,14 +50,23 @@ final class PhotonVisionIO implements VisionIO {
 
     PhotonVisionIO() {
         simulation = RobotBase.isSimulation();
-        cameras.add(new Camera(
-                VisionConstants.FRONT_LEFT_CAMERA, VisionConstants.ROBOT_TO_FRONT_LEFT));
-        cameras.add(new Camera(
-                VisionConstants.FRONT_RIGHT_CAMERA, VisionConstants.ROBOT_TO_FRONT_RIGHT));
+        try {
+            cameras.add(new Camera(
+                    VisionConstants.FRONT_CAMERA, VisionConstants.ROBOT_TO_FRONT));
+            cameras.add(new Camera(
+                    VisionConstants.BACK_CAMERA, VisionConstants.ROBOT_TO_BACK));
+        } catch (Throwable t) {
+            // PhotonVision's native library is not loadable on this platform (e.g. a
+            // SystemCore alpha whose libphotontargetingJNI needs libcscore). Run the
+            // robot without vision instead of crashing the whole program on startup.
+            cameras.clear();
+            System.err.println(
+                    "[Vision] PhotonVision unavailable, running without vision: " + t);
+        }
 
         if (simulation) {
             visionSim = new VisionSystemSim("photonSim");
-            visionSim.addAprilTags(VisionConstants.FIELD_LAYOUT);
+            visionSim.addAprilTags(new AprilTagFieldLayout(VisionConstants.activeFieldLayout()));
             SimCameraProperties properties = new SimCameraProperties();
             properties.setCalibration(
                     VisionConstants.SIM_WIDTH,
@@ -147,7 +158,7 @@ final class PhotonVisionIO implements VisionIO {
                         target.getPoseAmbiguity()));
             }
         }
-        double timestamp = simulation ? Timer.getFPGATimestamp() : robotPose.timestampSeconds;
+        double timestamp = simulation ? Timer.getMonotonicTimestamp() : robotPose.timestampSeconds;
         return new PoseEstimate(robotPose.estimatedPose, timestamp, multiTag, targets);
     }
 }

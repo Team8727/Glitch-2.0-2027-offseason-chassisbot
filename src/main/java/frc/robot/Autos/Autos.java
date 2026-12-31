@@ -7,14 +7,21 @@ import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 import com.pathplanner.lib.path.PathConstraints;
 import com.pathplanner.lib.path.PathPlannerPath;
 import com.ctre.phoenix6.swerve.SwerveRequest;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.tunable.Selectable;
+import org.wpilib.tunable.Tunables;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
 import frc.robot.Drivetrain.CTRESwerveDrivetrain;
 import frc.robot.Drivetrain.TunerConstants;
 import frc.robot.Robot;
@@ -31,14 +38,14 @@ public class Autos {
     private static final String CIRCLE = "Circle";
 
     private final CTRESwerveDrivetrain drivetrain;
-    private final SendableChooser<Command> chooser = new SendableChooser<>();
+    private final Selectable<Command> chooser = new Selectable<>();
     private boolean autoBuilderConfigured = false;
 
     public Autos(CTRESwerveDrivetrain drivetrain) {
         this.drivetrain = drivetrain;
         configureAutoBuilder();
         buildChooser();
-        SmartDashboard.putData("Auto choices", chooser);
+        Tunables.publish("Auto choices", chooser);
     }
 
     private void configureAutoBuilder() {
@@ -47,9 +54,9 @@ public class Autos {
             AutoBuilder.configure(
                     () -> drivetrain.getState().Pose,
                     drivetrain::resetPose,
-                    () -> drivetrain.getState().Speeds,
+                    () -> drivetrain.getState().Velocity,
                     (speeds, feedforwards) -> drivetrain.setControl(
-                            new SwerveRequest.ApplyRobotSpeeds().withSpeeds(speeds)),
+                            new SwerveRequest.ApplyRobotVelocity().withVelocity(speeds)),
                     new PPHolonomicDriveController(
                             new PIDConstants(5.0, 0.0, 0.0),
                             new PIDConstants(3.0, 0.0, 0.0)),
@@ -58,7 +65,7 @@ public class Autos {
                     drivetrain);
             autoBuilderConfigured = true;
         } catch (Exception e) {
-            DriverStation.reportError(
+            DriverStationErrors.reportError(
                     "Failed to configure PathPlanner. Check deploy/pathplanner/settings.json: "
                             + e.getMessage(),
                     true);
@@ -66,12 +73,12 @@ public class Autos {
     }
 
     private void buildChooser() {
-        chooser.setDefaultOption("None", Commands.none());
-        chooser.addOption("Taxi (timed)", timedTaxi());
+        chooser.addDefault("None", Commands.none());
+        chooser.add("Taxi (timed)", timedTaxi());
         addPathOption("Drive Forward", DRIVE_FORWARD);
         addPathOption("Circle", CIRCLE);
         if (autoBuilderConfigured) {
-            chooser.addOption(
+            chooser.add(
                     "Pathfind to (3, 4, 0)",
                     AutoBuilder.pathfindToPose(
                             new Pose2d(3.0, 4.0, new Rotation2d()),
@@ -89,9 +96,9 @@ public class Autos {
         }
         try {
             PathPlannerPath path = PathPlannerPath.fromPathFile(pathName);
-            chooser.addOption(label, followPath(path));
+            chooser.add(label, followPath(path));
         } catch (IOException | ParseException e) {
-            DriverStation.reportError(
+            DriverStationErrors.reportError(
                     "Failed to load PathPlanner path " + pathName + ": " + e.getMessage(), false);
         }
     }
@@ -112,8 +119,8 @@ public class Autos {
                                 new Pose2d(1.5, 4.0, new Rotation2d()))),
                         Commands.run(
                                         () -> drivetrain.setControl(
-                                                new SwerveRequest.ApplyRobotSpeeds()
-                                                        .withSpeeds(new ChassisSpeeds(1.2, 0.0, 0.0))),
+                                                new SwerveRequest.ApplyRobotVelocity()
+                                                        .withVelocity(new ChassisVelocities(1.2, 0.0, 0.0))),
                                         drivetrain)
                                 .withTimeout(1.8),
                         Commands.runOnce(() -> drivetrain.setControl(new SwerveRequest.Idle())))

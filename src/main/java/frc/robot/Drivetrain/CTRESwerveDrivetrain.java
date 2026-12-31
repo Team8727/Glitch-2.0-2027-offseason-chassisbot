@@ -7,27 +7,37 @@ import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import dev.doglog.DogLog;
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.Notifier;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Subsystem;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.system.Notifier;
+import org.wpilib.system.RobotController;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Subsystem;
+import org.wpilib.command2.sysid.SysIdRoutine;
 import frc.robot.Vision.Vision;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-import static edu.wpi.first.units.Units.Second;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Second;
+import static org.wpilib.units.Units.Volts;
 
 /**
  * MK5n swerve drivetrain with CTRE odometry and AprilTag vision fusion.
@@ -42,8 +52,6 @@ public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain
     private Notifier m_simNotifier = null;
     private double m_lastSimTime;
 
-    private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.kZero;
-    private static final Rotation2d kRedAlliancePerspectiveRotation = Rotation2d.k180deg;
     private boolean m_hasAppliedOperatorPerspective = false;
 
     private final SwerveRequest.SysIdSwerveTranslation m_translationCharacterization =
@@ -60,7 +68,7 @@ public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain
                     null,
                     state -> SignalLogger.writeString("SysIdTranslation_State", state.toString())),
             new SysIdRoutine.Mechanism(
-                    output -> setControl(m_translationCharacterization.withVolts(output)),
+                    output -> setControl(m_translationCharacterization.withVoltage(output)),
                     null,
                     this));
 
@@ -71,7 +79,7 @@ public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain
                     null,
                     state -> SignalLogger.writeString("SysIdSteer_State", state.toString())),
             new SysIdRoutine.Mechanism(
-                    volts -> setControl(m_steerCharacterization.withVolts(volts)),
+                    volts -> setControl(m_steerCharacterization.withVoltage(volts)),
                     null,
                     this));
 
@@ -92,7 +100,7 @@ public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain
     private SysIdRoutine m_sysIdRoutineToApply = m_sysIdRoutineTranslation;
 
     public CTRESwerveDrivetrain(
-            SwerveDrivetrainConstants drivetrainConstants,
+            SwerveDrivetrainConstants<?> drivetrainConstants,
             SwerveModuleConstants<?, ?, ?>... modules) {
         super(drivetrainConstants, modules);
         if (Utils.isSimulation()) {
@@ -101,7 +109,7 @@ public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain
     }
 
     public CTRESwerveDrivetrain(
-            SwerveDrivetrainConstants drivetrainConstants,
+            SwerveDrivetrainConstants<?> drivetrainConstants,
             double odometryUpdateFrequency,
             SwerveModuleConstants<?, ?, ?>... modules) {
         super(drivetrainConstants, odometryUpdateFrequency, modules);
@@ -127,8 +135,8 @@ public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain
         SwerveDriveState state = getState();
         return new DrivetrainInputs(
                 state.Pose,
-                state.Speeds,
-                state.ModuleStates,
+                state.Velocity,
+                state.ModuleVelocities,
                 state.ModuleTargets,
                 getOperatorForwardDirection(),
                 state.OdometryPeriod);
@@ -152,12 +160,9 @@ public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain
 
     @Override
     public void periodic() {
-        if (!m_hasAppliedOperatorPerspective || DriverStation.isDisabled()) {
-            DriverStation.getAlliance().ifPresent(allianceColor -> {
-                setOperatorPerspectiveForward(
-                        allianceColor == Alliance.Red
-                                ? kRedAlliancePerspectiveRotation
-                                : kBlueAlliancePerspectiveRotation);
+        if (!m_hasAppliedOperatorPerspective || RobotState.isDisabled()) {
+            MatchState.getAlliance().ifPresent(allianceColor -> {
+                setOperatorForwardDirection(allianceColor);
                 m_hasAppliedOperatorPerspective = true;
             });
         }
@@ -197,7 +202,7 @@ public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain
 
     @Override
     public void addVisionMeasurement(Pose2d visionRobotPoseMeters, double timestampSeconds) {
-        super.addVisionMeasurement(visionRobotPoseMeters, Utils.fpgaToCurrentTime(timestampSeconds));
+        super.addVisionMeasurement(visionRobotPoseMeters, timestampSeconds);
     }
 
     @Override
@@ -207,13 +212,13 @@ public class CTRESwerveDrivetrain extends TunerConstants.TunerSwerveDrivetrain
             Matrix<N3, N1> visionMeasurementStdDevs) {
         super.addVisionMeasurement(
                 visionRobotPoseMeters,
-                Utils.fpgaToCurrentTime(timestampSeconds),
+                timestampSeconds,
                 visionMeasurementStdDevs);
     }
 
     @Override
     public Optional<Pose2d> samplePoseAt(double timestampSeconds) {
-        return super.samplePoseAt(Utils.fpgaToCurrentTime(timestampSeconds));
+        return super.samplePoseAt(timestampSeconds);
     }
 
     private void startSimThread() {
