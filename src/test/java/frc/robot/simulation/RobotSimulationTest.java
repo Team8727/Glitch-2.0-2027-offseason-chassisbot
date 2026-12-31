@@ -2,22 +2,20 @@ package frc.robot.simulation;
 
 import com.pathplanner.lib.path.PathPlannerPath;
 import dev.doglog.DogLog;
-import edu.wpi.first.hal.AllianceStationID;
-import edu.wpi.first.hal.HAL;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj.DataLogManager;
-import edu.wpi.first.wpilibj.Notifier;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.simulation.DriverStationSim;
-import edu.wpi.first.wpilibj.simulation.SendableChooserSim;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import org.wpilib.hardware.hal.AllianceStationID;
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.system.DataLogManager;
+import org.wpilib.system.Notifier;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.simulation.DriverStationSim;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.hardware.hal.RobotMode;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
 import frc.robot.Robot;
 import org.junit.jupiter.api.Test;
 
@@ -43,15 +41,15 @@ class RobotSimulationTest {
 
     @Test
     void followsDriveForwardAndCircleAndReturnsToDisabled() throws Exception {
-        assertTrue(HAL.initialize(500, 0), "WPILib HAL must initialize");
+        assertTrue(HAL.initialize(), "WPILib HAL must initialize");
         assertTrue(RobotBase.isSimulation(), "The scenario must run with desktop hardware simulation");
         DriverStationSim.resetData();
         DriverStationSim.setDsAttached(true);
-        DriverStationSim.setAllianceStationId(AllianceStationID.Blue1);
-        DriverStationSim.setJoystickIsXbox(0, true);
-        DriverStationSim.setJoystickAxisCount(0, 6);
-        DriverStationSim.setJoystickButtonCount(0, 10);
-        DriverStationSim.setJoystickPOVCount(0, 1);
+        DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
+        DriverStationSim.setJoystickIsGamepad(0, true);
+        DriverStationSim.setJoystickAxesMaximumIndex(0, 6);
+        DriverStationSim.setJoystickButtonsMaximumIndex(0, 10);
+        DriverStationSim.setJoystickPOVsMaximumIndex(0, 1);
         DriverStationSim.notifyNewData();
 
         CommandScheduler scheduler = CommandScheduler.getInstance();
@@ -59,8 +57,7 @@ class RobotSimulationTest {
         scheduler.onCommandFinish(finishedCommands::add);
 
         try (PacedRobot robot = new PacedRobot()) {
-            robot.robotInit();
-            robot.simulationInit();
+            robot.simulationStart();
             robot.startClock();
             assertAll("PathPlanner autos",
                     () -> runAuto(robot, finishedCommands, "Drive Forward", "DriveForward", 6.0),
@@ -81,27 +78,26 @@ class RobotSimulationTest {
         var waypoints = path.getWaypoints();
         Pose2d goal = new Pose2d(waypoints.get(waypoints.size() - 1).anchor(), path.getGoalEndState().rotation());
         NetworkTableInstance networkTables = NetworkTableInstance.getDefault();
-        try (SendableChooserSim chooser = new SendableChooserSim("/SmartDashboard/Auto choices/");
-                var activeAuto = networkTables.getStringTopic("/SmartDashboard/Auto choices/active").subscribe("");
+        try (var chooser = networkTables.getStringTopic("/Tunables/Auto choices/selected/tune").publish();
+                var activeAuto = networkTables.getStringTopic("/Tunables/Auto choices/selected/value").subscribe("");
                 var led = networkTables.getStringTopic("/Elastic/LED/State").subscribe("")) {
             robot.cycle();
             assertEquals("DISABLED", led.get(), "Robot must report disabled before " + autoName);
 
-            chooser.setSelected(autoName);
+            chooser.set(autoName);
             assertTrue(networkTables.waitForListenerQueue(2.0),
                     "NetworkTables must deliver the simulated chooser selection");
             robot.cycle();
             robot.cycle();
             assertEquals(autoName, activeAuto.get(), "The dashboard must select the deployed PathPlanner auto");
-            var autoChooser = (SendableChooser<?>) SmartDashboard.getData("Auto choices");
-            var field = (Field2d) SmartDashboard.getData("Field");
-            Command selectedAuto = (Command) autoChooser.getSelected();
+            Field2d field = robot.getContainer().getTelemetry().getField2d();
+            Command selectedAuto = robot.getContainer().getAutonomousCommand();
             assertNotNull(selectedAuto, autoName + " must be available in the dashboard chooser");
 
             List<Translation2d> samples = new ArrayList<>();
             Pose2d observed;
             try {
-                DriverStationSim.setAutonomous(true);
+                DriverStationSim.setRobotMode(RobotMode.AUTONOMOUS);
                 DriverStationSim.setEnabled(true);
                 robot.cycle();
                 assertEquals("AUTONOMOUS", led.get(), "The simulated Driver Station must enable autonomous");
@@ -187,7 +183,7 @@ class RobotSimulationTest {
             Translation2d segment = end.minus(start);
             double lengthSquared = segment.getSquaredNorm();
             if (lengthSquared > 0.0) {
-                double fraction = MathUtil.clamp(sample.minus(start).dot(segment) / lengthSquared, 0.0, 1.0);
+                double fraction = Math.clamp(sample.minus(start).dot(segment) / lengthSquared, 0.0, 1.0);
                 nearest = Math.min(nearest, sample.getDistance(start.interpolate(end, fraction)));
             }
         }

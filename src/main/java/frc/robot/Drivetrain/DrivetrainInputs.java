@@ -1,9 +1,9 @@
 package frc.robot.Drivetrain;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
 
 /**
  * Hardware-free snapshot of the swerve drivetrain for one control loop.
@@ -18,35 +18,35 @@ import edu.wpi.first.math.kinematics.SwerveModuleState;
  */
 public record DrivetrainInputs(
         Pose2d pose,
-        ChassisSpeeds speeds,
-        SwerveModuleState[] moduleStates,
-        SwerveModuleState[] moduleTargets,
+        ChassisVelocities speeds,
+        SwerveModuleVelocity[] moduleStates,
+        SwerveModuleVelocity[] moduleTargets,
         Rotation2d operatorForwardDirection,
         double odometryPeriodSeconds) {
 
     public DrivetrainInputs {
-        moduleStates = moduleStates == null ? new SwerveModuleState[0] : moduleStates.clone();
-        moduleTargets = moduleTargets == null ? new SwerveModuleState[0] : moduleTargets.clone();
+        moduleStates = moduleStates == null ? new SwerveModuleVelocity[0] : moduleStates.clone();
+        moduleTargets = moduleTargets == null ? new SwerveModuleVelocity[0] : moduleTargets.clone();
     }
 
     @Override
-    public SwerveModuleState[] moduleStates() {
+    public SwerveModuleVelocity[] moduleStates() {
         return moduleStates.clone();
     }
 
     @Override
-    public SwerveModuleState[] moduleTargets() {
+    public SwerveModuleVelocity[] moduleTargets() {
         return moduleTargets.clone();
     }
 
     /** Chassis speed magnitude in meters per second. */
-    public double speedMetersPerSecond() {
-        return Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond);
+    public double velocity() {
+        return Math.hypot(speeds.vx, speeds.vy);
     }
 
     /** Chassis rotation rate in radians per second. */
-    public double omegaRadiansPerSecond() {
-        return speeds.omegaRadiansPerSecond;
+    public double omega() {
+        return speeds.omega;
     }
 
     /** Odometry update rate in hertz; the CTRE period is a fraction of a second. */
@@ -56,7 +56,7 @@ public record DrivetrainInputs(
 
     /** True when the robot is moving faster than the supplied threshold. */
     public boolean isMoving(double thresholdMetersPerSecond) {
-        return speedMetersPerSecond() > thresholdMetersPerSecond;
+        return velocity() > thresholdMetersPerSecond;
     }
 
     public int moduleCount() {

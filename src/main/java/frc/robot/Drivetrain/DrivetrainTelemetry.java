@@ -2,14 +2,17 @@ package frc.robot.Drivetrain;
 
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import dev.doglog.DogLog;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
-import edu.wpi.first.networktables.BooleanPublisher;
-import edu.wpi.first.networktables.DoublePublisher;
-import edu.wpi.first.networktables.NetworkTable;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StringPublisher;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.networktables.BooleanPublisher;
+import org.wpilib.networktables.DoublePublisher;
+import org.wpilib.networktables.NetworkTable;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.StringPublisher;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.tunable.Selectable;
+import org.wpilib.tunable.Tunables;
 
 /**
  * Publishes swerve state to DogLog and to a stable {@code /Elastic} NT4 table.
@@ -41,10 +44,10 @@ public class DrivetrainTelemetry {
             elastic.getBooleanTopic("Vision/Active").publish();
     private final DoublePublisher visionAccepted =
             elastic.getDoubleTopic("Vision/AcceptedMeasurements").publish();
-    private final BooleanPublisher frontLeftConnected =
-            elastic.getBooleanTopic("Vision/FrontLeftConnected").publish();
-    private final BooleanPublisher frontRightConnected =
-            elastic.getBooleanTopic("Vision/FrontRightConnected").publish();
+    private final BooleanPublisher frontConnected =
+            elastic.getBooleanTopic("Vision/FrontConnected").publish();
+    private final BooleanPublisher backConnected =
+            elastic.getBooleanTopic("Vision/BackConnected").publish();
     private final StringPublisher ledState =
             elastic.getStringTopic("LED/State").publish();
 
@@ -53,7 +56,7 @@ public class DrivetrainTelemetry {
      * simulated drivetrain can drive the same dashboard widgets in tests.
      */
     public DrivetrainTelemetry(DrivetrainIO drivetrain) {
-        SmartDashboard.putData("Field", field2d);
+        Tunables.publish("Field", field2d);
         drivetrain.registerTelemetry(this::telemeterize);
     }
 
@@ -67,25 +70,25 @@ public class DrivetrainTelemetry {
         poseX.set(state.Pose.getX());
         poseY.set(state.Pose.getY());
         headingDeg.set(state.Pose.getRotation().getDegrees());
-        speedMps.set(Math.hypot(state.Speeds.vxMetersPerSecond, state.Speeds.vyMetersPerSecond));
-        omegaDegPerSec.set(Math.toDegrees(state.Speeds.omegaRadiansPerSecond));
+        speedMps.set(Math.hypot(state.Velocity.vx, state.Velocity.vy));
+        omegaDegPerSec.set(Math.toDegrees(state.Velocity.omega));
         odometryHz.set(1.0 / Math.max(state.OdometryPeriod, 1e-6));
 
         DogLog.log("Drive/PoseX", state.Pose.getX());
         DogLog.log("Drive/PoseY", state.Pose.getY());
         DogLog.log("Drive/PoseHeadingDeg", state.Pose.getRotation().getDegrees());
-        DogLog.log("Drive/VxMetersPerSecond", state.Speeds.vxMetersPerSecond);
-        DogLog.log("Drive/VyMetersPerSecond", state.Speeds.vyMetersPerSecond);
-        DogLog.log("Drive/OmegaRadiansPerSecond", state.Speeds.omegaRadiansPerSecond);
+        DogLog.log("Drive/VxMetersPerSecond", state.Velocity.vx);
+        DogLog.log("Drive/VyMetersPerSecond", state.Velocity.vy);
+        DogLog.log("Drive/OmegaRadiansPerSecond", state.Velocity.omega);
         DogLog.log("Drive/OdometryHz", 1.0 / Math.max(state.OdometryPeriod, 1e-6));
 
-        SwerveModuleState[] states = state.ModuleStates;
-        SwerveModuleState[] targets = state.ModuleTargets;
+        SwerveModuleVelocity[] states = state.ModuleVelocities;
+        SwerveModuleVelocity[] targets = state.ModuleTargets;
         for (int i = 0; i < states.length; i++) {
             DogLog.log("Drive/Module" + i + "/AngleDeg", states[i].angle.getDegrees());
-            DogLog.log("Drive/Module" + i + "/SpeedMetersPerSecond", states[i].speedMetersPerSecond);
+            DogLog.log("Drive/Module" + i + "/SpeedMetersPerSecond", states[i].velocity);
             DogLog.log("Drive/Module" + i + "/TargetAngleDeg", targets[i].angle.getDegrees());
-            DogLog.log("Drive/Module" + i + "/TargetSpeedMetersPerSecond", targets[i].speedMetersPerSecond);
+            DogLog.log("Drive/Module" + i + "/TargetSpeedMetersPerSecond", targets[i].velocity);
         }
     }
 
@@ -94,15 +97,15 @@ public class DrivetrainTelemetry {
             double loopMs,
             boolean visionIsActive,
             int acceptedMeasurements,
-            boolean frontLeftOk,
-            boolean frontRightOk,
+            boolean frontOk,
+            boolean backOk,
             String ledStateName) {
         batteryVolts.set(battery);
         loopTimeMs.set(loopMs);
         visionActive.set(visionIsActive);
         visionAccepted.set(acceptedMeasurements);
-        frontLeftConnected.set(frontLeftOk);
-        frontRightConnected.set(frontRightOk);
+        frontConnected.set(frontOk);
+        backConnected.set(backOk);
         ledState.set(ledStateName);
     }
 }

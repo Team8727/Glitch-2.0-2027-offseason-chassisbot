@@ -5,17 +5,22 @@
 package frc.robot.Subsystems;
 
 import com.ctre.phoenix6.signals.StripTypeValue;
-import edu.wpi.first.wpilibj.AddressableLEDBuffer;
-import edu.wpi.first.wpilibj.AddressableLEDBufferView;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.LEDPattern;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.hardware.led.AddressableLEDBuffer;
+import org.wpilib.hardware.led.AddressableLEDBufferView;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.hardware.led.LEDPattern;
+import org.wpilib.system.RobotController;
+import org.wpilib.command2.SubsystemBase;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
-import static edu.wpi.first.units.Units.Microseconds;
-import static edu.wpi.first.units.Units.Seconds;
+import static org.wpilib.units.Units.Microseconds;
+import static org.wpilib.units.Units.Seconds;
 
 /**
  * Abstract base class for a CTRE CANdle-driven LED strip.
@@ -64,7 +69,7 @@ public abstract class CandleLEDs extends SubsystemBase {
    */
   protected CandleLEDs(int candleId, int ledCount, double brightnessScalar, StripTypeValue stripType) {
     this(ledCount, new PhoenixLedOutput(candleId, brightnessScalar, stripType),
-        RobotController::getTime, message -> DriverStation.reportError(message, false));
+        RobotController::getTime, message -> DriverStationErrors.reportError(message, false));
   }
 
   /** Hardware/time seam: tests exercise the same rendering and retry logic as the robot. */
@@ -83,8 +88,8 @@ public abstract class CandleLEDs extends SubsystemBase {
    */
   public class Section {
     private final AddressableLEDBufferView bufferView;
-    private LEDPattern pattern = LEDPattern.kOff;
-    private LEDPattern basePattern = LEDPattern.kOff;
+    private LEDPattern pattern = LEDPattern.OFF;
+    private LEDPattern basePattern = LEDPattern.OFF;
     private double durationSeconds = infiniteDurationSeconds;
     private double elapsedSeconds = 0.0;
 
@@ -101,7 +106,7 @@ public abstract class CandleLEDs extends SubsystemBase {
      */
     public void setPattern(LEDPattern pattern, double durationSeconds) {
       if (pattern == null) {
-        pattern = LEDPattern.kOff;
+        pattern = LEDPattern.OFF;
       }
       this.pattern = pattern;
       this.durationSeconds = durationSeconds;
@@ -124,7 +129,7 @@ public abstract class CandleLEDs extends SubsystemBase {
      */
     public void setBase(LEDPattern basePattern) {
       if (basePattern == null) {
-        basePattern = LEDPattern.kOff;
+        basePattern = LEDPattern.OFF;
       }
       this.basePattern = basePattern;
     }
@@ -216,11 +221,27 @@ public abstract class CandleLEDs extends SubsystemBase {
 
   private void pushToCandle() {
     boolean healthy = true;
-    for (int i = 0; i < stripBuffer.getLength(); i++) {
-      if (!output.setLEDs(i, 1, stripBuffer.getRed(i), stripBuffer.getGreen(i), stripBuffer.getBlue(i))) {
+    // Run-length encode: neighboring pixels of the same color go out as one range
+    // write. A solid color is a single CAN frame instead of one per pixel, which
+    // keeps the LED refresh off the critical path of the 20 ms robot loop.
+    int length = stripBuffer.getLength();
+    int start = 0;
+    while (start < length) {
+      int red = stripBuffer.getRed(start);
+      int green = stripBuffer.getGreen(start);
+      int blue = stripBuffer.getBlue(start);
+      int end = start + 1;
+      while (end < length
+          && stripBuffer.getRed(end) == red
+          && stripBuffer.getGreen(end) == green
+          && stripBuffer.getBlue(end) == blue) {
+        end++;
+      }
+      if (!output.setLEDs(start, end - start, red, green, blue)) {
         healthy = false;
         break;
       }
+      start = end;
     }
 
     if (!healthy) {

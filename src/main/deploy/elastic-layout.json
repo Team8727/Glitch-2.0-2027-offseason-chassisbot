@@ -346,28 +346,28 @@
                 }
               },
               {
-                "title": "Front Left",
+                "title": "Front",
                 "x": 0,
                 "y": 0,
                 "width": 384,
                 "height": 64,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/Elastic/Vision/FrontLeftConnected",
+                  "topic": "/Elastic/Vision/FrontConnected",
                   "period": 0.033,
                   "true_color": 4278255615,
                   "false_color": 4294901760
                 }
               },
               {
-                "title": "Front Right",
+                "title": "Back",
                 "x": 0,
                 "y": 0,
                 "width": 384,
                 "height": 64,
                 "type": "Boolean Box",
                 "properties": {
-                  "topic": "/Elastic/Vision/FrontRightConnected",
+                  "topic": "/Elastic/Vision/BackConnected",
                   "period": 0.033,
                   "true_color": 4278255615,
                   "false_color": 4294901760

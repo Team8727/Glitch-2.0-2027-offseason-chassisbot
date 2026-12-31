@@ -13,9 +13,14 @@ import com.ctre.phoenix6.signals.LossOfSignalBehaviorValue;
 import com.ctre.phoenix6.signals.RGBWColor;
 import com.ctre.phoenix6.signals.StripTypeValue;
 import dev.doglog.DogLog;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.system.RobotController;
+import org.wpilib.command2.SubsystemBase;
 
 /**
  * CANdle status strip with a native blue-flame animation.
@@ -109,8 +114,8 @@ public class StatusLEDs extends SubsystemBase {
     @Override
     public void periodic() {
         State effective = resolveState(
-                DriverStation.isDisabled(),
-                DriverStation.isAutonomous(),
+                RobotState.isDisabled(),
+                RobotState.isAutonomous(),
                 state == State.TELEOP_VISION,
                 RobotController.getBatteryVoltage());
 
@@ -121,7 +126,7 @@ public class StatusLEDs extends SubsystemBase {
 
         if (!lastWriteHealthy && !candleFaultLogged) {
             candleFaultLogged = true;
-            DriverStation.reportError(
+            DriverStationErrors.reportError(
                     "CANdle is not responding on the " + CanIds.CANIVORE_BUS
                             + " CAN bus. Check ID " + CANDLE_ID + " and the bus.",
                     false);

@@ -2,11 +2,11 @@ package frc.robot.Drivetrain;
 
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import com.ctre.phoenix6.swerve.SwerveRequest;
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
 
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -38,7 +38,7 @@ public interface DrivetrainIO {
     void seedFieldCentric();
 
     /** Sets the operator perspective used by field-centric requests. */
-    void setOperatorPerspectiveForward(Rotation2d rotation);
+    void setOperatorForwardDirectionCustom(Rotation2d rotation);
 
     /** Adds a vision pose to the CTRE pose estimator. */
     void addVisionMeasurement(Pose2d pose, double timestampSeconds, Matrix<N3, N1> stdDevs);

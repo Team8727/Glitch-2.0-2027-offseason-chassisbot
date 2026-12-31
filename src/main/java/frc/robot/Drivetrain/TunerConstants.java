@@ -5,6 +5,7 @@ import frc.robot.CanIds;
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.*;
 import com.ctre.phoenix6.hardware.CANcoder;
+import com.ctre.phoenix6.hardware.Pigeon2;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.StaticFeedforwardSignValue;
 import com.ctre.phoenix6.swerve.SwerveDrivetrain;
@@ -15,18 +16,18 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstants.DriveMotorArrangement;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.SteerFeedbackType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.SteerMotorArrangement;
 import com.ctre.phoenix6.swerve.SwerveModuleConstantsFactory;
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.units.measure.*;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.units.measure.*;
 
-import static edu.wpi.first.units.Units.*;
+import static org.wpilib.units.Units.*;
 
 /**
  * SDS MK5n swerve constants.
  *
  * <p>Drive ratio 7.03125 (7.03:1), steer ratio 287:11 (26.0909:1), 4 in wheel.
- * Encoder offsets come from the first Phoenix Tuner X export for the 2027
+ * QuadratureEncoder offsets come from the first Phoenix Tuner X export for the 2027
  * chassis. Verify wheel alignment on the robot before driving on carpet.
  */
 public class TunerConstants {
@@ -42,8 +43,8 @@ public class TunerConstants {
     private static final ClosedLoopOutputType kSteerClosedLoopOutput = ClosedLoopOutputType.Voltage;
     private static final ClosedLoopOutputType kDriveClosedLoopOutput = ClosedLoopOutputType.Voltage;
 
-    private static final DriveMotorArrangement kDriveMotorType = DriveMotorArrangement.TalonFX_Integrated;
-    private static final SteerMotorArrangement kSteerMotorType = SteerMotorArrangement.TalonFX_Integrated;
+    private static final DriveMotorArrangement kDriveMotorType = DriveMotorArrangement.TalonFX_Integrated_KrakenX60;
+    private static final SteerMotorArrangement kSteerMotorType = SteerMotorArrangement.TalonFX_Integrated_KrakenX60;
 
     private static final SteerFeedbackType kSteerFeedbackType = SteerFeedbackType.FusedCANcoder;
 
@@ -70,7 +71,7 @@ public class TunerConstants {
     private static final CANcoderConfiguration encoderInitialConfigs = new CANcoderConfiguration();
     private static final Pigeon2Configuration pigeonConfigs = null;
 
-    public static final CANBus kCANBus = new CANBus(CanIds.CANIVORE_BUS, "./logs/swerve.hoot");
+    public static final CANBus kCANBus = new CANBus(CanIds.CANIVORE_BUS);
 
     public static final LinearVelocity kSpeedAt12Volts = MetersPerSecond.of(4.39);
 
@@ -89,10 +90,12 @@ public class TunerConstants {
     private static final Voltage kSteerFrictionVoltage = Volts.of(0.2);
     private static final Voltage kDriveFrictionVoltage = Volts.of(0.2);
 
-    public static final SwerveDrivetrainConstants DrivetrainConstants = new SwerveDrivetrainConstants()
-            .withCANBusName(kCANBus.getName())
-            .withPigeon2Id(kPigeonId)
-            .withPigeon2Configs(pigeonConfigs);
+    public static final SwerveDrivetrainConstants<Pigeon2Configuration> DrivetrainConstants =
+            new SwerveDrivetrainConstants<Pigeon2Configuration>()
+                    .withNetwork(kCANBus)
+                    .withPigeonType(SwerveDrivetrainConstants.PigeonArrangement.Pigeon2)
+                    .withPigeonId(kPigeonId)
+                    .withPigeonConfigs(pigeonConfigs);
 
     private static final SwerveModuleConstantsFactory<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration> ConstantCreator =
             new SwerveModuleConstantsFactory<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>()
@@ -199,30 +202,30 @@ public class TunerConstants {
     /**
      * Swerve Drive class using Phoenix 6 with TalonFX drive/steer and CANcoder azimuth.
      */
-    public static class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> {
+    public static class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder, Pigeon2> {
         public TunerSwerveDrivetrain(
-                SwerveDrivetrainConstants drivetrainConstants,
+                SwerveDrivetrainConstants<?> drivetrainConstants,
                 SwerveModuleConstants<?, ?, ?>... modules
         ) {
-            super(TalonFX::new, TalonFX::new, CANcoder::new, drivetrainConstants, modules);
+            super(TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new, drivetrainConstants, modules);
         }
 
         public TunerSwerveDrivetrain(
-                SwerveDrivetrainConstants drivetrainConstants,
+                SwerveDrivetrainConstants<?> drivetrainConstants,
                 double odometryUpdateFrequency,
                 SwerveModuleConstants<?, ?, ?>... modules
         ) {
-            super(TalonFX::new, TalonFX::new, CANcoder::new, drivetrainConstants, odometryUpdateFrequency, modules);
+            super(TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new, drivetrainConstants, odometryUpdateFrequency, modules);
         }
 
         public TunerSwerveDrivetrain(
-                SwerveDrivetrainConstants drivetrainConstants,
+                SwerveDrivetrainConstants<?> drivetrainConstants,
                 double odometryUpdateFrequency,
                 Matrix<N3, N1> odometryStandardDeviation,
                 Matrix<N3, N1> visionStandardDeviation,
                 SwerveModuleConstants<?, ?, ?>... modules
         ) {
-            super(TalonFX::new, TalonFX::new, CANcoder::new, drivetrainConstants, odometryUpdateFrequency,
+            super(TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new, drivetrainConstants, odometryUpdateFrequency,
                     odometryStandardDeviation, visionStandardDeviation, modules);
         }
     }
