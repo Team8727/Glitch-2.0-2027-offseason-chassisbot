@@ -77,8 +77,9 @@ environment job records sign-off. The operator deploys from a local laptop.
 When the competition code moves repositories, carry over the workflow files and
 configure branch protection and the environment on the new repository. Verify
 the simulator command and hardware evidence procedure against that robot. For
-inline charts in a public repository, initialize a `simulation-plots` branch
-that GitHub Actions can write to.
+inline charts in a public repository, create `simulation-plots` once and give
+GitHub Actions write access. This permanent branch is shared by all PRs. Keep
+it and its commit history so links to charts from older runs keep working.
 
 ## Examples from other teams
 
