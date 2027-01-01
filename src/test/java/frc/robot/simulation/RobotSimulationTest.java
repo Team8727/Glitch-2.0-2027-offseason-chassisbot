@@ -4,7 +4,8 @@ import com.pathplanner.lib.path.PathPlannerPath;
 import dev.doglog.DogLog;
 import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.HAL;
-import org.wpilib.math.util.MathUtil;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.system.RobotController;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.networktables.NetworkTableInstance;
@@ -12,11 +13,11 @@ import org.wpilib.system.DataLogManager;
 import org.wpilib.system.Notifier;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.simulation.DriverStationSim;
-import org.wpilib.smartdashboard.Field2d;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
 import frc.robot.Robot;
+import frc.robot.Subsystems.LEDSubsystem;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -58,6 +59,8 @@ class RobotSimulationTest {
 
         try (PacedRobot robot = new PacedRobot()) {
             robot.simulationStart();
+            // The paced harness calls loopFunc directly, so mirror TimedRobot startup.
+            RobotState.observeUserProgramStarting();
             robot.startClock();
             assertAll("PathPlanner autos",
                     () -> runAuto(robot, finishedCommands, "Drive Forward", "DriveForward", 6.0),
@@ -82,7 +85,8 @@ class RobotSimulationTest {
                 var activeAuto = networkTables.getStringTopic("/Tunables/Auto choices/selected/value").subscribe("");
                 var led = networkTables.getStringTopic("/Elastic/LED/State").subscribe("")) {
             robot.cycle();
-            assertEquals("DISABLED", led.get(), "Robot must report disabled before " + autoName);
+            assertTrue(RobotState.isDisabled(), "Robot must be disabled before " + autoName);
+            assertEquals("IDLE", led.get(), "The LED status must show idle while disabled");
 
             chooser.set(autoName);
             assertTrue(networkTables.waitForListenerQueue(2.0),
@@ -90,7 +94,7 @@ class RobotSimulationTest {
             robot.cycle();
             robot.cycle();
             assertEquals(autoName, activeAuto.get(), "The dashboard must select the deployed PathPlanner auto");
-            Field2d field = robot.getContainer().getTelemetry().getField2d();
+            var drivetrain = robot.getContainer().getDrivetrain();
             Command selectedAuto = robot.getContainer().getAutonomousCommand();
             assertNotNull(selectedAuto, autoName + " must be available in the dashboard chooser");
 
@@ -100,21 +104,26 @@ class RobotSimulationTest {
                 DriverStationSim.setRobotMode(RobotMode.AUTONOMOUS);
                 DriverStationSim.setEnabled(true);
                 robot.cycle();
-                assertEquals("AUTONOMOUS", led.get(), "The simulated Driver Station must enable autonomous");
+                assertTrue(RobotState.isAutonomousEnabled(),
+                        "The simulated Driver Station must enable autonomous");
+                var expectedLed = LEDSubsystem.resolveMode(false, true,
+                        robot.getContainer().getVision().isVisionActive(), RobotController.getBatteryVoltage());
+                assertEquals(expectedLed.name(), led.get(), "The dashboard must report the current autonomous LED mode");
                 assertTrue(CommandScheduler.getInstance().isScheduled(selectedAuto), autoName + " must start");
                 int cycleLimit = (int) Math.ceil(timeLimitSeconds / robot.getPeriod());
                 for (int cycle = 0; cycle < cycleLimit && !finishedCommands.contains(selectedAuto); cycle++) {
                     robot.cycle();
-                    samples.add(field.getRobotPose().getTranslation());
+                    samples.add(drivetrain.getState().Pose.getTranslation());
                 }
                 assertTrue(finishedCommands.contains(selectedAuto),
                         autoName + " must finish within " + timeLimitSeconds + " seconds");
-                observed = field.getRobotPose();
+                observed = drivetrain.getState().Pose;
             } finally {
                 try {
                     DriverStationSim.setEnabled(false);
                     robot.cycle();
-                    assertEquals("DISABLED", led.get(), "Robot must report disabled after " + autoName);
+                    assertTrue(RobotState.isDisabled(), "Robot must return to disabled after " + autoName);
+                    assertEquals("IDLE", led.get(), "The LED status must return to idle after " + autoName);
                 } finally {
                     writeTrace(pathFile, checkpoints, samples);
                 }

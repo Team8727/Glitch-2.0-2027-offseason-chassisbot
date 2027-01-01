@@ -64,7 +64,8 @@ final class PhotonVisionIO implements VisionIO {
                     "[Vision] PhotonVision unavailable, running without vision: " + t);
         }
 
-        if (simulation) {
+        // There are no simulated frames to produce if camera initialization failed.
+        if (simulation && !cameras.isEmpty()) {
             visionSim = new VisionSystemSim("photonSim");
             visionSim.addAprilTags(new AprilTagFieldLayout(VisionConstants.activeFieldLayout()));
             SimCameraProperties properties = new SimCameraProperties();
