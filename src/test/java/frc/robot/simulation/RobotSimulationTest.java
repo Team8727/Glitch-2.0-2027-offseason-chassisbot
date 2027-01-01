@@ -60,6 +60,8 @@ class RobotSimulationTest {
 
         try (PacedRobot robot = new PacedRobot()) {
             robot.simulationStart();
+            // The paced harness calls loopFunc directly, so mirror TimedRobot startup.
+            RobotState.observeUserProgramStarting();
             robot.startClock();
             assertAll("PathPlanner autos",
                     () -> runAuto(robot, finishedCommands, "Drive Forward", "DriveForward", 6.0),
@@ -103,7 +105,7 @@ class RobotSimulationTest {
                 DriverStationSim.setRobotMode(RobotMode.AUTONOMOUS);
                 DriverStationSim.setEnabled(true);
                 robot.cycle();
-                assertTrue(RobotState.isEnabled() && RobotState.isAutonomous(),
+                assertTrue(RobotState.isAutonomousEnabled(),
                         "The simulated Driver Station must enable autonomous");
                 var expectedLed = LEDSubsystem.resolveMode(false, true,
                         robot.getContainer().getVision().isVisionActive(), RobotController.getBatteryVoltage());
