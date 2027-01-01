@@ -13,7 +13,6 @@ import org.wpilib.system.DataLogManager;
 import org.wpilib.system.Notifier;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.simulation.DriverStationSim;
-import org.wpilib.smartdashboard.Field2d;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
@@ -95,7 +94,7 @@ class RobotSimulationTest {
             robot.cycle();
             robot.cycle();
             assertEquals(autoName, activeAuto.get(), "The dashboard must select the deployed PathPlanner auto");
-            Field2d field = robot.getContainer().getTelemetry().getField2d();
+            var drivetrain = robot.getContainer().getDrivetrain();
             Command selectedAuto = robot.getContainer().getAutonomousCommand();
             assertNotNull(selectedAuto, autoName + " must be available in the dashboard chooser");
 
@@ -114,11 +113,11 @@ class RobotSimulationTest {
                 int cycleLimit = (int) Math.ceil(timeLimitSeconds / robot.getPeriod());
                 for (int cycle = 0; cycle < cycleLimit && !finishedCommands.contains(selectedAuto); cycle++) {
                     robot.cycle();
-                    samples.add(field.getRobotPose().getTranslation());
+                    samples.add(drivetrain.getState().Pose.getTranslation());
                 }
                 assertTrue(finishedCommands.contains(selectedAuto),
                         autoName + " must finish within " + timeLimitSeconds + " seconds");
-                observed = field.getRobotPose();
+                observed = drivetrain.getState().Pose;
             } finally {
                 try {
                     DriverStationSim.setEnabled(false);
