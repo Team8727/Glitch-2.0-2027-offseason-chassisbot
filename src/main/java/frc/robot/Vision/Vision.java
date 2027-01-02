@@ -121,11 +121,15 @@ public class Vision {
     }
 
     public boolean isVisionActive() {
+        return hasRecentPose(VisionConstants.MAX_MEASUREMENT_AGE_SECONDS);
+    }
+
+    /** True when the last accepted pose is no older than {@code maxAgeSeconds}. */
+    public boolean hasRecentPose(double maxAgeSeconds) {
         return areTransformsConfigured()
                 && enabled
                 && latestAcceptedTimestamp > 0.0
-                && clockSeconds.getAsDouble() - latestAcceptedTimestamp
-                        <= VisionConstants.MAX_MEASUREMENT_AGE_SECONDS;
+                && clockSeconds.getAsDouble() - latestAcceptedTimestamp <= maxAgeSeconds;
     }
 
     public int getLastAcceptedCount() {

@@ -66,11 +66,11 @@ public final class VisionConstants {
     public static final boolean CAMERA_TRANSFORMS_CONFIGURED = true;
 
     /**
-     * Practice-room layout toggle. When true, the pose estimator localizes against
-     * {@code deploy/room-field.json} (the practice room) instead of the real 2026
-     * field. Leave false for competition.
+     * Practice-room layout toggle. Enabled for the room alignment exercise: the
+     * pose estimator localizes against {@code deploy/room-field.json} (tags
+     * 5, 7, 8, 12, 13) instead of the competition field.
      */
-    public static final boolean USE_PRACTICE_ROOM = false;
+    public static final boolean USE_PRACTICE_ROOM = true;
 
     public static final Field FIELD_LAYOUT =
             Field.loadField(Fields.FRC_2026_REBUILT_ANDY_MARK);
@@ -99,7 +99,9 @@ public final class VisionConstants {
     public static final double MAX_AMBIGUITY = 0.2;
     public static final double MAX_DISTANCE_METERS = 4.0;
     public static final double MAX_MEASUREMENT_AGE_SECONDS = 0.5;
-    public static final double LINEAR_STD_DEV_BASELINE = 0.10;
+    /** Reject coprocessor multi-tag solutions that do not fit the room layout. */
+    public static final double MAX_MULTI_TAG_REPROJECTION_ERROR_PIXELS = 3.0;
+    public static final double LINEAR_STD_DEV_BASELINE = 0.02;
     public static final double MIN_LINEAR_STD_DEV = 0.05;
     public static final double FIELD_MARGIN_METERS = 1.0;
     public static final double MAX_POSE_Z_METERS = 0.5;

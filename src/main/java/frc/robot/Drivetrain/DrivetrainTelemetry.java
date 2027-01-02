@@ -50,6 +50,10 @@ public class DrivetrainTelemetry {
             elastic.getBooleanTopic("Vision/BackConnected").publish();
     private final StringPublisher ledState =
             elastic.getStringTopic("LED/State").publish();
+    private final BooleanPublisher leftCornerAligned =
+            elastic.getBooleanTopic("CornerAlign/LeftAligned").publish();
+    private final BooleanPublisher rightCornerAligned =
+            elastic.getBooleanTopic("CornerAlign/RightAligned").publish();
 
     /**
      * Publishes drivetrain state. Takes the {@link DrivetrainIO} seam so a fake or
@@ -107,5 +111,10 @@ public class DrivetrainTelemetry {
         frontConnected.set(frontOk);
         backConnected.set(backOk);
         ledState.set(ledStateName);
+    }
+
+    public void publishCornerAlignment(boolean leftAligned, boolean rightAligned) {
+        leftCornerAligned.set(leftAligned);
+        rightCornerAligned.set(rightAligned);
     }
 }

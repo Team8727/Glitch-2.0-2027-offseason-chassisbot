@@ -19,6 +19,8 @@ import org.wpilib.command2.button.CommandXboxController;
 import org.wpilib.command2.button.RobotModeTriggers;
 import org.wpilib.command2.button.TunableTriggers;
 import frc.robot.Autos.Autos;
+import frc.robot.Commands.CornerAlign;
+import frc.robot.Commands.CornerAlignConstants;
 import frc.robot.Commands.SteerOffsetCalibration;
 import frc.robot.Drivetrain.CTRESwerveDrivetrain;
 import frc.robot.Drivetrain.DrivetrainTelemetry;
@@ -31,7 +33,9 @@ import frc.robot.Vision.Vision;
  */
 public class RobotContainer {
     public static final double MAX_SPEED = 0.8 * TunerConstants.kMaxLinearVelocity;
+    public static final double HARDWOOD_MAX_SPEED = 1.1;
     public static final double MAX_ANGULAR_RATE = TunerConstants.kMaxAngularVelocity;
+    public static final String FLOOR_SURFACE_TUNABLE = "Floor Surface";
 
     private final CTRESwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
     private final Vision vision = new Vision();
@@ -39,6 +43,7 @@ public class RobotContainer {
     private final Autos autos = new Autos(drivetrain);
     private final CommandXboxController controller = new CommandXboxController(0);
     private final DrivetrainTelemetry telemetry;
+    private final Selectable<String> floorSurface = new Selectable<>();
 
     private final SwerveRequest.FieldCentric fieldCentric = new SwerveRequest.FieldCentric()
             .withDeadband(MAX_SPEED * 0.1)
@@ -62,15 +67,25 @@ public class RobotContainer {
         telemetry = new DrivetrainTelemetry(drivetrain);
 
         configureBindings();
+        floorSurface.addDefault("Carpet", "Carpet");
+        floorSurface.add("Hardwood", "Hardwood");
+        Tunables.publish(FLOOR_SURFACE_TUNABLE, floorSurface);
         TunableBoolean calibrateOffsets = Tunables.addBoolean("Calibrate Steer Offsets", false);
         TunableTriggers.tuned(calibrateOffsets)
                 .onTrue(SteerOffsetCalibration.create(drivetrain));
     }
 
+    private double driveSpeedLimit() {
+        return "Hardwood".equals(floorSurface.getSelected())
+                ? Math.min(MAX_SPEED, HARDWOOD_MAX_SPEED)
+                : MAX_SPEED;
+    }
+
     private void configureBindings() {
         drivetrain.setDefaultCommand(drivetrain.applyRequest(() -> {
-            double vx = -controller.getLeftY() * MAX_SPEED;
-            double vy = -controller.getLeftX() * MAX_SPEED;
+            double speedLimit = driveSpeedLimit();
+            double vx = -controller.getLeftY() * speedLimit;
+            double vy = -controller.getLeftX() * speedLimit;
             double omega = -controller.getRightX() * MAX_ANGULAR_RATE;
 
             if (robotCentricEnabled) {
@@ -98,6 +113,10 @@ public class RobotContainer {
         controller.menu().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
         controller.x().onTrue(drivetrain.runOnce(
                 () -> vision.getLatestAcceptedPose().ifPresent(drivetrain::resetPose)));
+        controller.leftTrigger().or(controller.leftBumper()).whileTrue(CornerAlign.create(
+                drivetrain, vision, CornerAlignConstants.LEFT_CORNER_POSE));
+        controller.rightTrigger().or(controller.rightBumper()).whileTrue(CornerAlign.create(
+                drivetrain, vision, CornerAlignConstants.RIGHT_CORNER_POSE));
         controller.view().onTrue(Commands.runOnce(() -> {
             vision.setEnabled(!vision.isEnabled());
             DriverStationErrors.reportWarning(
@@ -132,6 +151,10 @@ public class RobotContainer {
                 vision.isFrontConnected(),
                 vision.isBackConnected(),
                 lastLedMode == null ? "init" : lastLedMode.name());
+        var pose = drivetrain.getState().Pose;
+        telemetry.publishCornerAlignment(
+                CornerAlign.isAligned(pose, CornerAlignConstants.LEFT_CORNER_POSE),
+                CornerAlign.isAligned(pose, CornerAlignConstants.RIGHT_CORNER_POSE));
     }
 
     public void trySeedPoseFromVision() {

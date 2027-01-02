@@ -37,9 +37,22 @@ class VisionMeasurementFilterTest {
     @Test
     void scalesLinearStdDevWithDistance() {
         assertEquals(0.05, VisionMeasurementFilter.linearStdDev(0.0), 1e-9);
-        assertEquals(0.4, VisionMeasurementFilter.linearStdDev(2.0), 1e-9);
+        assertEquals(0.08, VisionMeasurementFilter.linearStdDev(2.0), 1e-9,
+                "2 m should give 0.02 * 2^2 = 0.08 m; the old 0.10 baseline made vision useless at room distances");
         assertTrue(VisionMeasurementFilter.linearStdDev(2.0)
                 > VisionMeasurementFilter.linearStdDev(1.0));
+    }
+
+    @Test
+    void acceptsOnlyLowErrorMultiTagSolutions() {
+        assertTrue(VisionMeasurementFilter.shouldAcceptMultiTag(0.5),
+                "a good multi-tag fit should be accepted");
+        assertTrue(VisionMeasurementFilter.shouldAcceptMultiTag(3.0),
+                "exactly the threshold should be accepted");
+        assertFalse(VisionMeasurementFilter.shouldAcceptMultiTag(30.0),
+                "a 30 px mixed-wall multi-tag fit must be rejected");
+        assertFalse(VisionMeasurementFilter.shouldAcceptMultiTag(-1.0),
+                "a missing reprojection error must not pass");
     }
 
     @Test

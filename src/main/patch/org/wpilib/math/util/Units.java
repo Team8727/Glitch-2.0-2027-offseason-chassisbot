@@ -19,4 +19,28 @@ public final class Units {
     public static double radiansToDegrees(double radians) {
         return radians * 180.0 / Math.PI;
     }
+
+    public static double inchesToMeters(double inches) {
+        return inches * 0.0254;
+    }
+
+    public static double metersToInches(double meters) {
+        return meters / 0.0254;
+    }
+
+    public static double feetToMeters(double feet) {
+        return feet * 0.3048;
+    }
+
+    public static double metersToFeet(double meters) {
+        return meters / 0.3048;
+    }
+
+    public static double poundsToKilograms(double pounds) {
+        return pounds * 0.45359237;
+    }
+
+    public static double kilogramsToPounds(double kilograms) {
+        return kilograms / 0.45359237;
+    }
 }
