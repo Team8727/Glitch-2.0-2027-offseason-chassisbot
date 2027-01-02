@@ -5,7 +5,6 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.system.Timer;
-import org.wpilib.vision.apriltag.AprilTagFieldLayout;
 import org.photonvision.EstimatedRobotPose;
 import org.photonvision.PhotonCamera;
 import org.photonvision.PhotonPoseEstimator;
@@ -40,7 +39,7 @@ final class PhotonVisionIO implements VisionIO {
             this.robotToCamera = robotToCamera;
             this.camera = new PhotonCamera(name);
             this.estimator = new PhotonPoseEstimator(
-                    new AprilTagFieldLayout(VisionConstants.activeFieldLayout()), robotToCamera);
+                    VisionConstants.activeFieldLayout(), robotToCamera);
         }
     }
 
@@ -66,7 +65,7 @@ final class PhotonVisionIO implements VisionIO {
 
         if (simulation) {
             visionSim = new VisionSystemSim("photonSim");
-            visionSim.addAprilTags(new AprilTagFieldLayout(VisionConstants.activeFieldLayout()));
+            visionSim.addAprilTags(VisionConstants.activeFieldLayout());
             SimCameraProperties properties = new SimCameraProperties();
             properties.setCalibration(
                     VisionConstants.SIM_WIDTH,
@@ -137,6 +136,15 @@ final class PhotonVisionIO implements VisionIO {
                 Optional<EstimatedRobotPose> estimate =
                         camera.estimator.estimateCoprocMultiTagPose(result);
                 boolean multiTag = estimate.isPresent();
+                if (multiTag) {
+                    double reprojectionError = result.getMultiTagResult()
+                            .map(r -> r.estimatedPose.bestReprojErr)
+                            .orElse(Double.POSITIVE_INFINITY);
+                    if (!VisionMeasurementFilter.shouldAcceptMultiTag(reprojectionError)) {
+                        estimate = Optional.empty();
+                        multiTag = false;
+                    }
+                }
                 if (estimate.isEmpty()) {
                     estimate = camera.estimator.estimateLowestAmbiguityPose(result);
                 }

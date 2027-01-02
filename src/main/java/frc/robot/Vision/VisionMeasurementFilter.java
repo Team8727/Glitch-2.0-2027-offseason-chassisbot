@@ -29,6 +29,11 @@ public final class VisionMeasurementFilter {
         return Math.abs(pose.getZ()) <= VisionConstants.MAX_POSE_Z_METERS;
     }
 
+    public static boolean shouldAcceptMultiTag(double reprojectionErrorPixels) {
+        return reprojectionErrorPixels >= 0.0
+                && reprojectionErrorPixels <= VisionConstants.MAX_MULTI_TAG_REPROJECTION_ERROR_PIXELS;
+    }
+
     public static boolean shouldAcceptSingleTag(double ambiguity, double distanceMeters) {
         return ambiguity >= 0.0
                 && ambiguity <= VisionConstants.MAX_AMBIGUITY

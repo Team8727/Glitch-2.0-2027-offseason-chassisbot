@@ -171,6 +171,22 @@ class VisionTest {
     }
 
     @Test
+    @DisplayName("The final-approach grace window can still see a recent vision pose")
+    void keepsRecentPoseAvailableForFinalApproach() {
+        queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 100.0, true, 2.0, 0.15));
+        drain();
+
+        clock.set(100.0 + VisionConstants.MAX_MEASUREMENT_AGE_SECONDS + 0.2);
+        assertFalse(vision.isVisionActive(), "vision is stale for the normal active check");
+        assertTrue(vision.hasRecentPose(1.5),
+                "a 0.7 s old pose is still usable for the short blind final approach");
+
+        clock.set(100.0 + 2.0);
+        assertFalse(vision.hasRecentPose(1.5),
+                "after the grace window the pose must no longer authorize motion");
+    }
+
+    @Test
     @DisplayName("Accepted counts add up across both cameras")
     void countsAcceptedAcrossCameras() {
         queueFrame(VisionConstants.FRONT_CAMERA, estimate(3.0, 4.0, 0.1, 99.9, true, 2.0, 0.15));

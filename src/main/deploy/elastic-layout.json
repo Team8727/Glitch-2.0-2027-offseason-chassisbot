@@ -92,7 +92,7 @@
                 "properties": {
                   "topic": "/Elastic/Vision/Active",
                   "period": 0.033,
-                  "true_color": 4278255615,
+                  "true_color": 4278255360,
                   "false_color": 4294901760,
                   "true_icon": "Checkmark",
                   "false_icon": "X"
@@ -328,7 +328,7 @@
                 "properties": {
                   "topic": "/Elastic/Vision/Active",
                   "period": 0.033,
-                  "true_color": 4278255615,
+                  "true_color": 4278255360,
                   "false_color": 4294901760
                 }
               },
@@ -355,7 +355,7 @@
                 "properties": {
                   "topic": "/Elastic/Vision/FrontConnected",
                   "period": 0.033,
-                  "true_color": 4278255615,
+                  "true_color": 4278255360,
                   "false_color": 4294901760
                 }
               },
@@ -369,7 +369,7 @@
                 "properties": {
                   "topic": "/Elastic/Vision/BackConnected",
                   "period": 0.033,
-                  "true_color": 4278255615,
+                  "true_color": 4278255360,
                   "false_color": 4294901760
                 }
               }
@@ -439,6 +439,51 @@
                 }
               }
             ]
+          },
+          {
+            "title": "Corner Alignment",
+            "x": 768,
+            "y": 512,
+            "width": 384,
+            "height": 256,
+            "type": "List Layout",
+            "properties": {
+              "label_position": "TOP"
+            },
+            "children": [
+              {
+                "title": "Left Corner Aligned",
+                "x": 0,
+                "y": 0,
+                "width": 384,
+                "height": 128,
+                "type": "Boolean Box",
+                "properties": {
+                  "topic": "/Elastic/CornerAlign/LeftAligned",
+                  "period": 0.033,
+                  "true_color": 4278255360,
+                  "false_color": 4294901760,
+                  "true_icon": "Checkmark",
+                  "false_icon": "X"
+                }
+              },
+              {
+                "title": "Right Corner Aligned",
+                "x": 0,
+                "y": 0,
+                "width": 384,
+                "height": 128,
+                "type": "Boolean Box",
+                "properties": {
+                  "topic": "/Elastic/CornerAlign/RightAligned",
+                  "period": 0.033,
+                  "true_color": 4278255360,
+                  "false_color": 4294901760,
+                  "true_icon": "Checkmark",
+                  "false_icon": "X"
+                }
+              }
+            ]
           }
         ],
         "containers": [
@@ -496,6 +541,19 @@
               "period": 0.033,
               "show_type": true,
               "maximize_button_space": true
+            }
+          },
+          {
+            "title": "Floor Surface",
+            "x": 0,
+            "y": 640,
+            "width": 384,
+            "height": 128,
+            "type": "ComboBox Chooser",
+            "properties": {
+              "topic": "/Tunables/Floor Surface",
+              "period": 0.1,
+              "sort_options": false
             }
           }
         ]
